@@ -39,7 +39,7 @@ export function status(s: State, d: District, now = new Date()) {
   }
   if (rule.kind === 'minutes') {
     const target = rule.target ?? 60;
-    const times = dailyFocus({ ...s, sessions: s.sessions.filter((x) => x.goal === d.id) });
+    const times = dailyFocus(s,d.id);
     const min = Math.floor([...times].reduce((n, [k, v]) => (k >= start && k <= day ? n + v : n), 0) / 60);
     met = min >= target;
     due = !met;

@@ -24,6 +24,8 @@ export type Stop = {
 };
 
 export type State = {
+  tasks?: import('./tasks').Task[];
+  taskNights?: { day: string; buddy?: Pet }[];
   version: 1;
   reflectionSeen?:number;
   archived?:District[];

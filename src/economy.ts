@@ -1,3 +1,4 @@
+import { taskCount } from './tasks';
 import { status } from './schedule';
 // Coins: earned from check-ins, spent in the shop. Earnings are derived from check-in history,
 // so un-ticking a check-in takes its coins back and two synced devices always agree.
@@ -19,7 +20,7 @@ function perfect(ids: string[], goalIds: string[]) {
   return goalIds.length > 0 && goalIds.every((id) => ids.includes(id));
 }
 export function earned(s: State) {
-  let c = COINS.start+(s.social?.coins??0);
+  let c = COINS.start + 2 * taskCount(s) + (s.social?.coins ?? 0);
   const goals = s.districts.map((d) => d.id);
   const known = new Set([...goals, ...(s.archived ?? []).map((d) => d.id)]);
   for (const [day, ids] of Object.entries(s.checkins)) {

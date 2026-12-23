@@ -36,11 +36,15 @@ export function portrait(p: Pet, outfit: Outfit = 'none') {
 const secondBuddy = (s: State) => s.sharedBuddy ?? s.social?.companion;
 export function rewardCard(s: State, data?: Town, invited = false) {
   const earned = secondBuddy(s);
-  const hint = data?.charm ? 'Heart crown unlocked! Equip it in Buddy care.'
-    : data?.canEarn ? 'Finish a focus timer to unlock the Heart crown for both of you.'
-    : data?.waitingForFriend ? 'When your friend finishes a focus timer, you both earn the Heart crown.'
-    : invited || data?.friends.some((f) => f.status === 'sent') ? 'Connect to earn 50 coins each. Finish a timer to unlock the Heart crown for both of you.'
-    : 'Use a personal invite to earn 50 coins each when you connect.';
+  const hint = data?.charm
+    ? 'Heart crown unlocked! Equip it in Buddy care.'
+    : data?.canEarn
+      ? 'Finish a focus timer to unlock the Heart crown for both of you.'
+      : data?.waitingForFriend
+        ? 'When your friend finishes a focus timer, you both earn the Heart crown.'
+        : invited || data?.friends.some((f) => f.status === 'sent')
+          ? 'Connect to earn 50 coins each. Finish a timer to unlock the Heart crown for both of you.'
+          : 'Use a personal invite to earn 50 coins each when you connect.';
   return `<div class="friend-reward">${portrait(earned ?? rewardPet(s))}<div><b>${earned ? 'Second buddy unlocked!' : 'Share or copy a link to earn a second buddy.'}</b><p>${hint}</p></div></div>`;
 }
 
@@ -93,6 +97,15 @@ function album(s: State) {
  <section><small>${esc(dateLabel(day))}</small><strong>${esc(title)}</strong><p>${esc(story)}</p></section></article>`,
     });
   };
+  for (const night of s.taskNights ?? [])
+    add(
+      night.day,
+      night.buddy ?? p,
+      '#29396b',
+      '🔥',
+      'Campfire evening',
+      'We finished our list and watched the sparks together.',
+    );
   for (const [n, label] of milestones) {
     const day = b.dates[n - 1];
     if (day)

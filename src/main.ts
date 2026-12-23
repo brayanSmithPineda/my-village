@@ -1,3 +1,5 @@
+import { finishTask, type Task } from './tasks';
+import { campfire } from './planner';
 import { completeAlerts, trackAlerts, unlockAlerts } from './alerts';
 import { localize, uiText } from './i18n';
 import { town, connect, clearTown, partner, poll, rewardPet, beginSocial, creditSocial, type Neighbor } from './community';
@@ -171,13 +173,13 @@ document.addEventListener('pointerup', unlockRestoredTimer);
 document.addEventListener('keydown', unlockRestoredTimer);
 
 let recap: string | undefined;
-function startFocus(goal: string, minutes: number, task: string, resume = false, friend?: Neighbor) {
+function startFocus(goal: string, minutes: number, task: string, resume = false, friend?: Neighbor, taskId?: string) {
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180 || state.focus) return;
   if (resume) {
-    if (!resumeFocus(state, goal)) return;
+    if (!resumeFocus(state, goal, Date.now(), taskId)) return;
   } else {
-    if (pausedFor(state, goal)) return;
-    state.focus = { goal, start: Date.now(), minutes, task };
+    if (pausedFor(state, goal, taskId)) return;
+    state.focus = { goal, start: Date.now(), minutes, task, taskId };
   }
   if (state.focus) beginSocial(state.focus, friend);
   recap = undefined;
@@ -191,6 +193,28 @@ function startFocus(goal: string, minutes: number, task: string, resume = false,
   refresh();
 }
 
+function workTask(item: Task) {
+  if (!item.minutes || item.done || item.due !== dateKey()) return;
+  const saved = state.sessions.find((x) => x.taskId === item.id && x.pausedMinutes);
+  const goal = state.districts.find((d) => d.id === (saved?.goal ?? item.goal)) ?? state.districts[0];
+  if (!goal) return;
+  if (saved) {
+    saved.goal = goal.id;
+    saved.task = item.title;
+  }
+  startFocus(goal.id, item.minutes, item.title, !!saved, undefined, item.id);
+}
+function plan(done?: string) {
+  const night = done && finishTask(state, done);
+  if (done) {
+    celebrate++;
+    toast('Task complete! +2 🪙 · +1 ♥ · +1 🌱');
+  }
+  persist();
+  refresh();
+  if (night) campfire(document.getElementById('modals')!, state);
+}
+
 const secondsLeft = () => (state.focus ? state.focus.minutes * 60 - (state.focus.offset ?? 0) - elapsed(state.focus) : 0);
 
 function finishFocus(pause = false) {
@@ -202,15 +226,20 @@ function finishFocus(pause = false) {
   creditSocial(state, f, elapsed(f, now), !!session?.done);
   const minutes = session?.minutes ?? 0;
   const goal = state.districts.find((d) => d.id === f.goal);
+  const task = state.tasks?.find((x) => x.id === f.taskId);
+  const deadline = f.start + (f.minutes * 60 - (f.offset ?? 0)) * 1000;
+  const night = task && session?.done && finishTask(state, task.id, dateKey(new Date(deadline)), true);
   if (session?.done && goal) {
     const day = session.day;
     const today = state.checkins[day] ?? [];
-    const reward = today.includes(f.goal) ? 0 : checkinReward(state, f.goal, day);
-    if (!today.includes(f.goal)) state.checkins[day] = [...today, f.goal];
+    const linked = !task || task.goal === goal.id;
+    const reward = !linked || today.includes(f.goal) ? 0 : checkinReward(state, f.goal, day);
+    if (linked && !today.includes(f.goal)) state.checkins[day] = [...today, f.goal];
     grantFurniture(state);
     celebrate++;
-    const bonus = reward + focusBonus(minutes);
+    const bonus = reward + focusBonus(minutes) + (task ? 2 : 0);
     if (built.length) buildToast(built, bonus);
+    else if (task) toast(uiText('Task complete!') + ' +' + bonus + ' 🪙 · +1 ♥ · +1 🌱');
     else
       toast(
         `${state.pet?.name ?? 'Buddy'} · ${minutes} min together · +${bonus} 🪙 · ${session.trip !== undefined ? trips[session.trip].title : 'Goal complete'}`,
@@ -223,7 +252,7 @@ function finishFocus(pause = false) {
   persist();
   refresh();
   // Returning to a long-expired timer should credit the work without ringing an old alarm.
-  const deadline = f.start + (f.minutes * 60 - (f.offset ?? 0)) * 1000;
+  if (night) campfire(document.getElementById('modals')!, state);
   if (session?.done && goal && now - deadline < 60000) completeAlerts();
 }
 function buildToast(built: ReturnType<typeof advance>, bonus = 0) {
@@ -515,7 +544,7 @@ function refresh() {
       },
       openFriends: () => friends(visiting?.id),
       sharePhoto: () => city?.sharePhoto?.(),
-      languageChanged: refresh,
+      refresh,
       syncDevices: () => friends(undefined, true),
       leaveVisit: () => {
         visiting = null;
@@ -548,6 +577,8 @@ function refresh() {
           tab,
         ),
       editPet: adopt,
+      plan,
+      work: workTask,
       endFocus: finishFocus,
       resume: (id) => startFocus(id, pausedFor(state, id)?.pausedMinutes ?? 0, '', true),
       dismissRecap: () => {

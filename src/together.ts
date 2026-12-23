@@ -1,3 +1,4 @@
+import { taskCount } from './tasks';
 import { dateKey, type State } from './store';
 import type { Session } from './pet';
 
@@ -100,20 +101,27 @@ export function plant(seconds: number) {
 }
 export function garden(s: State, now = Date.now()) {
   const seconds = s.sessions.reduce((n, x) => n + secondsOf(x), 0) + (s.focus ? elapsed(s.focus, now) : 0);
-  return plant(seconds + (s.social?.water ?? 0));
+  return plant(seconds + taskCount(s) * 60 + (s.social?.water ?? 0));
 }
 export function duration(seconds: number) {
   const min = Math.floor(seconds / 60),
     sec = seconds % 60;
   return [min ? min + ' min' : '', sec || !min ? sec + ' sec' : ''].filter(Boolean).join(' ');
 }
-export function pausedFor(s: State, goal: string) {
-  return s.sessions.find((x) => x.goal === goal && x.pausedMinutes);
+export function pausedFor(s: State, goal: string, taskId?: string) {
+  return s.sessions.find((x) => x.goal === goal && x.taskId === taskId && x.pausedMinutes);
 }
-export function resumeFocus(s: State, goal: string, now = Date.now()) {
-  const paused = pausedFor(s, goal);
+export function resumeFocus(s: State, goal: string, now = Date.now(), taskId?: string) {
+  const paused = pausedFor(s, goal, taskId);
   if (s.focus || !paused?.pausedMinutes || !s.districts.some((d) => d.id === goal)) return false;
-  s.focus = { goal, start: now, task: paused.task, minutes: paused.pausedMinutes, offset: secondsOf(paused) };
+  s.focus = {
+    goal,
+    ...(taskId ? { taskId } : {}),
+    start: now,
+    task: paused.task,
+    minutes: paused.pausedMinutes,
+    offset: secondsOf(paused),
+  };
   return true;
 }
 // Split active time across local days, including saved sessions from before pausing.
@@ -126,7 +134,7 @@ export function sessionDays(x: Session): Record<string, number> {
 export function dailyFocus(s: State, goal?: string) {
   const daily = new Map<string, number>();
   for (const x of s.sessions) {
-    if (goal && x.goal !== goal) continue;
+    if (goal && (x.goal !== goal || x.unlinked)) continue;
     for (const [day, seconds] of Object.entries(sessionDays(x))) daily.set(day, (daily.get(day) ?? 0) + seconds);
   }
   return daily;
@@ -135,6 +143,7 @@ export function bond(s: State) {
   const days = new Set<string>();
   const born = s.pet?.born ?? dateKey();
   days.add(born);
+  for (const item of s.tasks ?? []) if (item.done && item.done >= born) days.add(item.done);
   for (const [day, ids] of Object.entries(s.checkins)) if (ids.length && day >= born) days.add(day);
   for (const [day, seconds] of dailyFocus(s)) if (day >= born && seconds >= 60) days.add(day);
   const care = Object.entries(s.together?.care ?? {});
@@ -142,6 +151,7 @@ export function bond(s: State) {
   const finished = s.sessions.filter((x) => x.done).length;
   const total = s.sessions.reduce((n, x) => n + secondsOf(x), 0);
   const points =
+    taskCount(s) +
     (s.social?.hearts ?? 0) +
     Math.floor(total / 60) +
     care.reduce((n, [, list]) => n + list.length * 2, 0) +
@@ -189,7 +199,7 @@ export function recordFocus(s: State, now = Date.now(), pause = false) {
   if (!f) return;
   // Previous intervals already count toward the garden and buildings.
   const segment = elapsed(f, now);
-  const prior = f.offset !== undefined ? pausedFor(s, f.goal) : undefined;
+  const prior = f.offset !== undefined ? pausedFor(s, f.goal, f.taskId) : undefined;
   const seconds = segment + (f.offset ?? 0);
   s.focus = null;
   if (prior) s.sessions.splice(s.sessions.indexOf(prior), 1);
@@ -198,6 +208,7 @@ export function recordFocus(s: State, now = Date.now(), pause = false) {
   const goal = s.districts.find((d) => d.id === f.goal);
   const session: Session = {
     goal: f.goal,
+    ...(f.taskId ? { taskId: f.taskId, unlinked: s.tasks?.find((x) => x.id === f.taskId)?.goal !== f.goal } : {}),
     ...(pause && !done ? { pausedMinutes: f.minutes } : {}),
     ...(f.task ? { task: f.task } : {}),
     day: dateKey(new Date(f.start)),

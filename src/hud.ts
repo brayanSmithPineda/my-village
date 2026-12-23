@@ -1,3 +1,5 @@
+import { planner, showTasks, plannerHead, bindPlanner, showingTasks } from './planner';
+import { agenda, type Task } from './tasks';
 import { localize, language, languagePicker, bindLanguage } from './i18n';
 import { town, partner, squares } from './community';
 import { shareGame } from './shareGame';
@@ -16,6 +18,8 @@ import { dateKey, daysUntil, esc, type District, type State } from './store';
 import type { GiftBox } from './supa';
 
 export type HudActions = {
+  plan(done?: string): void;
+  work(item: Task): void;
   toggleSlip(id: string): void;
   togglePreview(): void;
   restoreGoal(id: string): void;
@@ -23,7 +27,7 @@ export type HudActions = {
   reflect(i: number): void;
   toggleCollapsed(): void;
   openFriends(): void;
-  languageChanged(): void;
+  refresh(): void;
   syncDevices(): void;
   sharePhoto(): Promise<HTMLCanvasElement> | undefined;
   leaveVisit(): void;
@@ -70,7 +74,11 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
   const rows = s.districts.map((d) => status(s, d));
   const due = rows.filter((x) => x.due),
     count = due.filter((x) => x.checked).length;
-  const progress = due.length ? count + '/' + due.length : 'Rest day';
+  const list = agenda(s, today),
+    tasks = showingTasks(s);
+  const habitProgress = due.length ? count + '/' + due.length : 'Rest day';
+  const taskTotal = list.total + list.overdue.length;
+  const progress = tasks ? list.done.length + '/' + taskTotal : habitProgress;
   const prompt = Math.min(4, bond(s).days - 2);
   const xmas = daysUntil(giftYear(), 12, 25);
   const nice = new Date().toLocaleDateString(language, { weekday: 'long', month: 'short', day: 'numeric' });
@@ -155,7 +163,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
       }
       </div>${
         saved.pausedMinutes
-          ? `<button class="resume-btn" data-resume="${esc(goal.id)}">▶ Resume<small>${clock(saved.pausedMinutes * 60 - secondsOf(saved))} left</small></button>`
+          ? `<button class="resume-btn" data-resume="${esc(goal.id)}" data-job="${esc(saved.taskId ?? '')}">▶ Resume<small>${clock(saved.pausedMinutes * 60 - secondsOf(saved))} left</small></button>`
           : '<button class="ghost" data-act="dismissrecap">Done</button>'
       }</div>`
         : '';
@@ -166,16 +174,24 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
     const invite = liveInvite
       ? `<button class="buddy-note" data-act="focus-invite"><b>${esc(liveInvite.name)}</b> is focusing. Join them →</button>`
       : '';
+    const carry = list.overdue.length
+      ? `<button class="buddy-note" data-act="carry"><b>${esc(pet?.name ?? '')}</b> <span>Ready to plan your unfinished tasks?</span> (${list.overdue.length}) →</button>`
+      : '';
     panel = `<div class="panel dock collapsed">
-    ${(localStorage.getItem('city2027:friend') || localStorage.getItem('city2027:join') ? '<button class="buddy-note" data-act="focus-invite"><b>Invitation saved</b> · Open Friends →</button>' : '') || summary || invite || (pet ? `<button class="buddy-note" data-act="pet"><b>${esc(pet.name)}</b> ${esc(pet.line)}</button>` : '')}
-    <div class="today-row"><button data-act="collapse"><b>Today · <span class="count">${progress}</span></b><progress max="${due.length || 1}" value="${count}"></progress></button>
+    ${(localStorage.getItem('city2027:friend') || localStorage.getItem('city2027:join') ? '<button class="buddy-note" data-act="focus-invite"><b>Invitation saved</b> · Open Friends →</button>' : '') || summary || invite || carry || (pet ? `<button class="buddy-note" data-act="pet"><b>${esc(pet.name)}</b> ${esc(pet.line)}</button>` : '')}
+    <div class="today-row"><button data-act="collapse"><b>Today · <span class="count">${progress}</span></b><progress max="${(tasks ? taskTotal : due.length) || 1}" value="${tasks ? list.done.length : count}"></progress></button>
     <button class="primary" data-start>▶ Focus</button></div>
-    <nav><button data-act="village" aria-current="page"><i>⌂</i>Village</button><button data-act="collapse"><i>✓</i>Goals</button><button data-act="friends" data-unread="${!!town?.unread}"><i><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M2 19v-2a7 5 0 0 1 14 0v2M16 4a3 3 0 0 1 0 6M18 13q4 1 4 6"/></svg></i>Friends</button><button data-bond="Album"><i>▧</i>Memories</button></nav></div>`;
+    <nav><button data-act="village" aria-current="page"><i>⌂</i>Village</button><button data-act="collapse"><i>✓</i>Today</button><button data-act="friends" data-unread="${!!town?.unread}"><i><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M2 19v-2a7 5 0 0 1 14 0v2M16 4a3 3 0 0 1 0 6M18 13q4 1 4 6"/></svg></i>Friends</button><button data-bond="Album"><i>▧</i>Memories</button></nav></div>`;
   } else
     panel = `
     <div class="panel goals-sheet">
-      <div class="route-head"><button class="grab back-btn" data-act="collapse">← Back to menu</button><span>Goals</span></div>
+      <div class="route-head"><button class="grab back-btn" data-act="collapse">← Back to menu</button></div>
       <div class="panel-head"><div><p class="kicker">${esc(nice)}</p><h3>Today</h3></div><span class="count">${progress}</span></div>
+      ${plannerHead(s)}
+      ${
+        tasks
+          ? planner(s)
+          : `
       ${view.smog > 0.15 ? '<button class="clean" data-act="clean">🧹 Tidy garden</button>' : ''}
       ${!total && s.firstBuild ? `<div class="first">${esc(s.firstBuild)}</div>` : ''}
       <div class="goal-list">${due.map(row).join('') || '<p class="muted">Nothing scheduled today. Enjoy the break!</p>'}</div>
@@ -208,8 +224,13 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
       </div>`
           : ''
       }
+    `
+      }
     </div>`;
 
+  const oldInput = root.querySelector<HTMLInputElement>('.todo-add input');
+  const typing = oldInput && oldInput === document.activeElement;
+  const scroll = root.querySelector('.goals-sheet')?.scrollTop;
   // HUD updates replace the panel. Keep the picker anchored while comparing models.
   const previous = root.querySelector<HTMLElement>('.panel.build');
   const sameTab = previous && previous.dataset.tab === view.build?.ui.tab;
@@ -262,7 +283,14 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
     world.append(label);
   }
   localize(root);
-  bindLanguage(root, a.languageChanged);
+  bindPlanner(root, modals, s, a);
+  const newInput = root.querySelector<HTMLInputElement>('.todo-add input');
+  if (newInput && oldInput) {
+    newInput.value = oldInput.value;
+    if (typing) newInput.focus({ preventScroll: true });
+    if (scroll) newInput.closest('.goals-sheet')!.scrollTop = scroll;
+  }
+  bindLanguage(root, a.refresh);
   if (!document.querySelector('[data-growth]')) root.querySelector('[data-act=growth]')?.remove();
   root.onclick = (e) => {
     const el = (e.target as HTMLElement).closest('button');
@@ -297,13 +325,23 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
     else if (act === 'editpet') a.editPet();
     else if (act === 'pausefocus') a.endFocus(true);
     else if (act === 'dismissrecap') a.dismissRecap();
-    else if (el.dataset.resume) a.resume(el.dataset.resume);
+    else if (el.dataset.job) {
+      const item = s.tasks?.find((x) => x.id === el.dataset.job);
+      if (item && item.due === dateKey()) a.work(item);
+      else {
+        showTasks();
+        a.toggleCollapsed();
+      }
+    } else if (el.dataset.resume) a.resume(el.dataset.resume);
     else if (act === 'endfocus') a.endFocus();
     else if (check) a.openGoal(check);
     else if (slip) a.toggleSlip(slip);
     else if (act === 'preview') a.togglePreview();
     else if (act === 'edit') a.editGoals();
-    else if (act === 'collapse') a.toggleCollapsed();
+    else if (act === 'carry') {
+      showTasks();
+      a.toggleCollapsed();
+    } else if (act === 'collapse') a.toggleCollapsed();
     else if (act === 'sync') a.syncDevices();
     else if (act === 'friends' || act === 'focus-invite') a.openFriends();
     else if (act === 'home') a.leaveVisit();

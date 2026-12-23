@@ -12,6 +12,7 @@ Choose a buddy, set a goal, and start a focus timer. While you work, your buddy 
 
 ## How it works
 
+- **Plan your day.** Open Today, type a task and press Enter. Tap its title to set a due date, priority, habit or timer. Quick tasks can be checked off by hand. Complete timed tasks by finishing their timers. Carry unfinished work forward or reschedule it.
 - **Focus at your pace.** Pause and resume a session, keep the minutes you earned, and finish the timer to complete your goal.
 - **Build outdoors.** Pick a project for each goal. Earn coins for decorations and explore different weather, lighting, and art styles.
 - **Bring a buddy.** Share or copy a game link to unlock a second companion. A personal invitation through Friends connects two players, who can visit, focus together and earn rewards.

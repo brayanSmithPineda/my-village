@@ -27,8 +27,10 @@ export type Species =
 export type Mood = 'thriving' | 'happy' | 'okay' | 'sleepy' | 'missing';
 export type Pet = { species: Species; color: string; name: string; born: string };
 export type Session = {
+  unlinked?: boolean;
   pausedMinutes?: number;
   byDay?: Record<string, number>;
+  taskId?: string;
   task?: string;
   goal: string;
   day: string;
@@ -44,6 +46,7 @@ export type Focus = {
   socialOwner?: string;
   completed?: string[];
   offset?: number;
+  taskId?: string;
   task?: string;
   credited?: number;
   goal: string;
