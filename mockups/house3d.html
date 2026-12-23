@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Mockup · My 2027 House (3D)</title>
+<style>
+  :root { --ink: #2b2620; --muted: #8a8174; --glass: rgba(255, 252, 247, 0.86); --line: rgba(43, 38, 32, 0.1); --accent: #2f4a3a;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #ece6dd; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+  #scene { position: fixed; inset: 0; touch-action: none; }
+  .ui { position: fixed; z-index: 5; }
+  .pill { background: var(--glass); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 4px 20px rgba(0,0,0,.06); }
+  .seg { display: flex; padding: 3px; gap: 2px; }
+  .seg button { padding: 7px 14px; border-radius: 999px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+  #modes { top: 14px; left: 50%; transform: translateX(-50%); }
+  #dates { top: 14px; right: 14px; }
+  .brand { top: 16px; left: 18px; }
+  .brand .k { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 14px; }
+  .brand h1 { font-family: ui-serif, Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 34px; margin: 2px 0 0; letter-spacing: -.01em; }
+  .brand .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .logo { display: inline-flex; gap: 8px; align-items: center; padding: 7px 12px; font-weight: 700; font-size: 14px; }
+  .night .brand h1, .night .brand .k, .night .brand .sub { color: #f3efe8; text-shadow: 0 1px 10px rgba(0,0,0,.5); }
+  #toggles { left: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 16px; }
+  #toggles button { display: flex; gap: 8px; align-items: center; font-size: 12.5px; padding: 7px 10px; border-radius: 10px; text-align: left; color: var(--muted); }
+  #toggles button.on { background: rgba(47, 74, 58, .12); color: var(--accent); font-weight: 600; }
+  #rooms { bottom: 14px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 28px); overflow-x: auto; scrollbar-width: none; }
+  #rooms::-webkit-scrollbar { display: none; }
+  #info { right: 14px; bottom: 70px; width: 270px; padding: 14px 16px; border-radius: 18px; }
+  #info .k { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  #info h3 { margin: 4px 0 8px; font-size: 17px; }
+  #info p { margin: 4px 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  #info b { color: var(--ink); }
+  .bar { height: 6px; background: rgba(0,0,0,.08); border-radius: 6px; overflow: hidden; margin: 8px 0; }
+  .bar i { display: block; height: 100%; background: var(--c, var(--accent)); border-radius: 6px; transition: width .5s; }
+  .open { margin-top: 10px; width: 100%; padding: 10px; border-radius: 12px; background: #c0392b; color: #fff; font-weight: 700; }
+  #labels { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+  .lbl { position: absolute; transform: translate(-50%, -50%); background: var(--glass); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: auto; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+  .lbl .dot { width: 7px; height: 7px; border-radius: 50%; background: #bbb; }
+  .lbl .dot.lit { background: #f5b942; box-shadow: 0 0 8px #f5b942; }
+  .lbl small { color: var(--muted); font-weight: 500; }
+  #hint { bottom: 64px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--muted); padding: 6px 12px; display: none; }
+  .walk #hint { display: block; }
+  #mini { top: 64px; right: 14px; width: 170px; height: 110px; border-radius: 14px; display: none; padding: 6px; }
+  .walk #mini { display: block; }
+  .walk #info { display: none; }
+  .modal { position: fixed; inset: 0; z-index: 20; background: rgba(20, 15, 10, .45); display: grid; place-items: center; padding: 20px; }
+  .sheet { background: #fffaf3; border-radius: 20px; padding: 22px; max-width: 420px; width: 100%; }
+  .sheet h3 { font-family: ui-serif, Georgia, serif; font-weight: 400; font-size: 26px; margin: 4px 0 8px; }
+  .gift { border-left: 3px solid #c0392b; padding: 3px 0 3px 12px; margin-top: 12px; font-size: 14px; }
+  .gift span { display: block; color: var(--muted); }
+  #nogl { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 30px; z-index: 30; background: #ece6dd; }
+  #nogl div { max-width: 460px; }
+  @media (max-width: 760px) {
+    #dates { top: 58px; right: 50%; transform: translateX(50%); }
+    .brand { top: 104px; } .brand h1 { font-size: 24px; } .logo { display: none; } .brand .k { margin-top: 0; }
+    #toggles { top: auto; bottom: 64px; transform: none; flex-direction: row; flex-wrap: wrap; max-width: calc(100vw - 28px); border-radius: 14px; }
+    #toggles button span.t { display: none; }
+    #info { display: none; }
+    .lbl .nm { display: none; }
+    #mini { top: 104px; width: 130px; height: 86px; }
+  }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="labels"></div>
+<div class="ui brand" id="brand"></div>
+<div class="ui pill seg" id="modes"></div>
+<div class="ui pill seg" id="dates"></div>
+<div class="ui pill" id="toggles"></div>
+<div class="ui pill seg" id="rooms"></div>
+<div class="ui pill" id="info"></div>
+<div class="ui pill" id="hint">Drag to look around · WASD / arrows or tap the floor to walk</div>
+<canvas class="ui pill" id="mini"></canvas>
+<div id="modal"></div>
+<div id="nogl"><div>
+  <h2 style="font-family: Georgia, serif; font-weight: 400">3D is turned off in this browser</h2>
+  <p>In Chrome open <b>chrome://settings/system</b>, turn on <b>“Use graphics acceleration when available”</b> and relaunch.</p>
+  <p><a href="./house.html">Open the 2D house instead →</a></p>
+</div></div>
+<script type="module" src="./house3d.js"></script>
+</body>
+</html>

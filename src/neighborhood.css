@@ -1,0 +1,421 @@
+.neighbors {
+  --edge: #3b4c68;
+  --muted: #bfcee4;
+  background: #14213b;
+  max-width: 490px;
+  padding: 18px;
+  overflow-wrap: anywhere;
+  scroll-padding-top: 72px;
+}
+.neighbors header,
+.neighbors header div,
+.neighbors .n-row,
+.n-hero,
+.neighbors .n-person,
+.n-event,
+.n-invite,
+.n-intro {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.neighbors header {
+  position: sticky;
+  top: -18px;
+  background: #14213b;
+  z-index: 3;
+  padding: 10px 0 12px;
+  margin: -10px 0 0;
+}
+.neighbors h3 {
+  margin: 0;
+  font-size: 21px;
+}
+.neighbors h4 {
+  margin-top: 20px;
+}
+.neighbors button,
+.n-upload {
+  border-radius: 12px;
+  min-height: 42px;
+  background: #273b59;
+  border: 1px solid var(--edge);
+  font-size: 14px;
+  padding: 9px 12px;
+  font-weight: 600;
+  color: #f3f8ff;
+  text-align: center;
+  cursor: pointer;
+}
+.neighbors button:disabled {
+  opacity: 0.6;
+}
+.neighbors button:hover {
+  filter: brightness(1.18);
+}
+.neighbors p,
+.neighbors small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 5px 0 0;
+}
+.neighbors small {
+  font-size: 11px;
+  letter-spacing: 0.2px;
+}
+.neighbors header div button {
+  border-radius: 50%;
+  width: 42px;
+  padding: 0;
+  font-size: 19px;
+}
+.neighbors nav {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #0c162b;
+}
+.neighbors nav button {
+  flex: 1;
+  background: none;
+  border: none;
+  color: #bac9de;
+}
+.neighbors nav .chosen {
+  background: #304665;
+  color: white;
+}
+.neighbors .gold {
+  background: #ffcb59;
+  color: #251b10;
+  border: 0;
+}
+.neighbors .mint,
+.neighbors [role='status'] {
+  background: #204b4f;
+  color: #a8f6df;
+  border-color: #3d7772;
+}
+.neighbors [role='status'] {
+  padding: 11px 13px;
+  border-radius: 10px;
+  margin-block: 10px;
+}
+.neighbors .n-row {
+  margin: 12px 0;
+}
+.n-row > * {
+  flex: 1;
+}
+.n-hero,
+.n-square,
+.n-invite,
+.neighbors form {
+  background: linear-gradient(130deg, #243d5b, #1d304c);
+  margin: 14px 0;
+  padding: 16px;
+  border-radius: 17px;
+  border: 1px solid var(--edge);
+}
+.n-hero {
+  background: linear-gradient(120deg, #225052, #1e3854);
+}
+.n-hero button {
+  flex: none;
+}
+.n-hero p {
+  color: #d0eee9;
+}
+.n-intro {
+  padding: 18px 6px;
+}
+.n-intro span {
+  font-size: 38px;
+}
+.neighbors .n-person,
+.n-event {
+  width: 100%;
+  background: transparent;
+  padding: 14px 0;
+  text-align: left;
+  border: 0;
+}
+.n-person > div,
+.n-event > div {
+  flex: 1;
+  min-width: 0;
+}
+.n-person b {
+  font-size: 16px;
+}
+.n-person p {
+  font-weight: 400;
+}
+.n-person .live {
+  color: #94f8c7;
+}
+.n-face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #34506d;
+  color: #fff1bd;
+  border-radius: 17px;
+  overflow: hidden;
+  width: 48px;
+  height: 48px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.n-face img {
+  width: 85%;
+}
+.n-person > span:last-child {
+  font-size: 24px;
+}
+.neighbor,
+.n-event,
+.neighbors details {
+  border-bottom: 1px solid var(--edge);
+}
+.neighbor .n-row {
+  margin-top: 0;
+}
+.n-event {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.neighbors > .n-row:last-child {
+  margin-top: 20px;
+}
+.neighbors form {
+  display: grid;
+  gap: 12px;
+}
+.neighbors select {
+  color: white;
+  background: #1a263c;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.neighbors label {
+  font-size: 14px;
+}
+.neighbors input,
+.neighbors select {
+  margin-top: 6px;
+}
+.neighbors video {
+  width: 100%;
+  max-height: 215px;
+}
+.neighbors .n-upload input {
+  display: none;
+}
+.neighbors > button,
+.neighbors form > button {
+  margin-top: 13px;
+  width: 100%;
+}
+.n-invite canvas {
+  width: 43% !important;
+  height: auto !important;
+  border-radius: 10px;
+}
+.n-invite code {
+  display: block;
+  color: #ffe388;
+  letter-spacing: 1px;
+  padding: 4px 0;
+}
+.n-invite button {
+  width: 100%;
+  margin-top: 6px;
+}
+.n-square progress {
+  width: 100%;
+  accent-color: #77dfbe;
+  margin-top: 9px;
+  height: 10px;
+}
+.n-help {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.n-help button {
+  padding-inline: 4px;
+}
+.n-map {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #8dbf76;
+  margin: 16px 0;
+  width: 100%;
+  height: clamp(206px, 61vw, 270px);
+}
+.n-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.n-map .pin,
+.n-home {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  background: transparent;
+  padding: 0;
+  border: none;
+  max-width: 29%;
+  line-height: 1.2;
+}
+.n-map i,
+.n-home {
+  font-size: 34px;
+  font-style: normal;
+  text-shadow: 0 3px 2px #24482855;
+}
+.n-map b {
+  font-size: 12px;
+  background: #12283dd9;
+  padding: 4px 8px;
+  border-radius: 12px;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: white;
+}
+.n-home {
+  left: 50%;
+  top: 50%;
+}
+.pin0,
+.pin2 {
+  left: 19%;
+}
+.pin1,
+.pin3 {
+  left: 81%;
+}
+.pin0,
+.pin1 {
+  top: 22%;
+}
+.pin2,
+.pin3 {
+  top: 77%;
+}
+@media (max-width: 640px) {
+  .modal:has(.neighbors) {
+    align-items: end;
+    padding: 0;
+  }
+  .modal .neighbors {
+    border-radius: 23px 23px 0 0;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    max-height: 90dvh;
+  }
+}
+@media (max-width: 380px) {
+  .neighbors {
+    padding: 13px;
+  }
+  .neighbors button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .n-face {
+    width: 36px;
+    height: 36px;
+  }
+  .neighbors header {
+    top: -13px;
+  }
+  .n-hero,
+  .n-invite {
+    padding: 10px;
+  }
+  .neighbors .n-person {
+    gap: 6px;
+  }
+  .n-invite code {
+    font-size: 13px;
+  }
+  .n-row {
+    flex-wrap: wrap;
+  }
+}
+.neighbors .valley {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.neighbors .n-help-link {
+  margin: 0;
+  color: #91edd4;
+  border: 1px solid #32655f;
+  background: #183838;
+}
+.neighbors nav {
+  margin-bottom: 12px;
+}
+.neighbors .n-flame {
+  transform-origin: 0 0;
+  animation: ember 1s infinite alternate ease-in-out;
+}
+@keyframes ember {
+  to {
+    transform: scale(0.9, 0.76) rotate(4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neighbors .n-flame {
+    animation: none;
+  }
+}
+.story-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: center;
+  margin-top: 18px;
+}
+.story-card img {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+}
+.story-card div {
+  display: grid;
+  gap: 10px;
+}
+.story-card a {
+  padding: 12px 4px;
+  background: #a3edda;
+  color: #12253d;
+  border-radius: 12px;
+  text-decoration: none;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+@media (max-width: 370px) {
+  .neighbors .invite-platforms button,
+  .invite-platforms a {
+    font-size: 11px;
+  }
+}

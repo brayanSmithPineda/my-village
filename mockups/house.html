@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup · My 2027 House</title>
+<style>
+  :root {
+    --bg: #0b1226; --panel: rgba(13, 20, 40, 0.86); --line: rgba(255,255,255,0.12);
+    --text: #f3f5fb; --muted: #9aa5bf; --accent: #ffc23d;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--text);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); overflow-x: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+
+  /* ---------- Sky / stage ---------- */
+  .stage { position: relative; min-height: 100vh; padding: 92px 16px 40px; transition: background 0.6s;
+    background: linear-gradient(#8fc9f2, #d9efff 70%); }
+  .stage.night { background: radial-gradient(900px 500px at 70% 0%, #1e2b5c, transparent 70%), linear-gradient(#070c1d, #16204a 75%); }
+  .stars { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s;
+    background-image: radial-gradient(1.5px 1.5px at 10% 20%, #fff, transparent), radial-gradient(1px 1px at 30% 8%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 55% 15%, #fff, transparent), radial-gradient(1px 1px at 75% 25%, #fff, transparent),
+      radial-gradient(1px 1px at 90% 10%, #fff, transparent), radial-gradient(1.5px 1.5px at 42% 30%, #fff, transparent); }
+  .night .stars { opacity: 1; }
+  canvas.snow { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+
+  /* ---------- Top bar ---------- */
+  .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; gap: 10px; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; padding: 12px 16px; background: linear-gradient(rgba(11,18,38,.85), rgba(11,18,38,0)); }
+  .seg { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px; backdrop-filter: blur(10px); }
+  .seg button { padding: 7px 13px; border-radius: 999px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .seg button.on { background: var(--accent); color: #1a1405; font-weight: 700; }
+  .title { font-weight: 700; font-size: 16px; text-shadow: 0 1px 8px rgba(0,0,0,.4); }
+  .title small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
+  .toggle { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 13px; font-size: 13px; backdrop-filter: blur(10px); }
+  .toggle.on { border-color: #c9b99a; color: #e9dcc2; }
+
+  /* ---------- Layout ---------- */
+  .layout { display: flex; gap: 28px; justify-content: center; align-items: flex-end; flex-wrap: wrap; position: relative; z-index: 2; }
+  .side { width: 300px; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px; backdrop-filter: blur(14px); align-self: center; }
+  .kicker { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin: 0; }
+  .side h3 { margin: 6px 0 10px; font-size: 18px; }
+  .muted { color: var(--muted); font-size: 13.5px; line-height: 1.5; margin: 6px 0; }
+  .stat { display: flex; justify-content: space-between; font-size: 14px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .stat b { color: var(--accent); }
+  .legend { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: var(--muted); }
+  .primary { background: var(--accent); color: #1a1405; font-weight: 700; padding: 11px 16px; border-radius: 12px; width: 100%; margin-top: 12px; }
+
+  /* ---------- The house ---------- */
+  .house { --wall: #c98f6b; --roof: #7a3b3b; width: min(720px, 94vw); container-type: inline-size; position: relative; transition: filter .4s; }
+  .house.dusty { filter: sepia(.35) saturate(.85); }
+  .roof { position: relative; height: 36cqw; }
+  .roof::before { content: ''; position: absolute; inset: 0 -3cqw; background: var(--roof); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .roof .snowcap { position: absolute; top: 0; left: -3cqw; right: -3cqw; height: 9cqw; background: #f4f8ff; clip-path: polygon(50% 0, 62.5% 100%, 57% 82%, 52% 100%, 46% 84%, 41% 100%, 37.5% 100%); display: none; }
+  .xmas .roof .snowcap { display: block; }
+  .chimney { position: absolute; right: 22%; top: 7cqw; width: 5cqw; height: 10cqw; background: #5b2c2c; }
+  .lights { position: absolute; left: -3cqw; right: -3cqw; bottom: -0.6cqw; height: 2cqw; display: none; justify-content: space-around; z-index: 2; }
+  .xmas .lights { display: flex; }
+  .lights i { width: 1.4cqw; height: 1.4cqw; border-radius: 50%; animation: twinkle 1.6s infinite alternate; }
+  .lights i:nth-child(4n) { background: #ff5c5c; } .lights i:nth-child(4n+1) { background: #ffd34d; animation-delay: .4s; }
+  .lights i:nth-child(4n+2) { background: #4dd2ff; animation-delay: .8s; } .lights i:nth-child(4n+3) { background: #6cff8b; animation-delay: 1.2s; }
+  @keyframes twinkle { from { opacity: .35; box-shadow: none; } to { opacity: 1; box-shadow: 0 0 1.5cqw currentColor; } }
+  .roof .room { position: absolute; bottom: 0; left: 26%; width: 48%; height: 17.5cqw; }
+  .body { background: var(--wall); padding: 1cqw; display: flex; flex-direction: column; gap: 1cqw; }
+  .storey { display: grid; gap: 1cqw; grid-template-columns: 1fr 1fr 1fr; }
+  .storey.ground-floor { grid-template-columns: 1fr 1.55fr 1fr; }
+  .storey .room { height: 23cqw; }
+  .ground { height: 4cqw; background: linear-gradient(#5aa05a, #3f7d45); margin: 0 -6cqw; border-radius: 0 0 2cqw 2cqw; }
+  .xmas .ground { background: linear-gradient(#f4f8ff, #cfd9ea); }
+
+  /* ---------- Rooms ---------- */
+  .room { position: relative; overflow: hidden; background: var(--paper);
+    background-image: radial-gradient(circle at 1px 1px, rgba(0,0,0,.06) 1px, transparent 0); background-size: 2.2cqw 2.2cqw; cursor: pointer; }
+  .room .floorboards { position: absolute; left: 0; right: 0; bottom: 0; height: 13%; background: repeating-linear-gradient(90deg, #b07a4f 0 6cqw, #a36f46 6cqw 6.2cqw); }
+  .room .shelf { position: absolute; left: 5%; width: 52%; bottom: 47%; height: .8cqw; background: #8a5a36; border-radius: .3cqw; }
+  .room.wide .shelf { width: 34%; }
+  .room .win { position: absolute; top: 12%; right: 6%; width: 22%; height: 32%; border: .7cqw solid #fff; border-radius: .6cqw; background: linear-gradient(#9fd3f7, #d9efff); }
+  .night .room .win { background: linear-gradient(#0b1226, #22306a); }
+  .room.wide .win { width: 14%; right: 36%; }
+  .lamp { position: absolute; top: 0; left: 50%; width: .3cqw; height: 3.2cqw; background: #333; }
+  .lamp::after { content: ''; position: absolute; left: -1.1cqw; bottom: -1.6cqw; width: 2.5cqw; height: 1.6cqw; border-radius: 1.3cqw 1.3cqw .3cqw .3cqw; background: #555; }
+  .room.lit .lamp::after { background: #ffd27a; box-shadow: 0 0 3cqw 1.5cqw rgba(255, 210, 122, .55); }
+  .room::after { content: ''; position: absolute; inset: 0; pointer-events: none; transition: background .4s; background: rgba(10, 16, 36, .38); }
+  .night .room::after { background: rgba(5, 8, 22, .68); }
+  .room.lit::after { background: radial-gradient(70% 80% at 50% 0%, rgba(255, 214, 140, .28), transparent 70%); }
+  .night .room.lit::after { background: radial-gradient(80% 90% at 50% 0%, rgba(255, 200, 110, .30), rgba(255, 170, 80, .06) 75%); }
+  .room.sel { outline: .6cqw solid var(--accent); outline-offset: -.6cqw; }
+  .item { position: absolute; transform: translateX(-50%); line-height: 1; font-size: calc(var(--sz) * 1cqw); filter: drop-shadow(0 .3cqw .2cqw rgba(0,0,0,.25)); }
+  .item.new { animation: pop .6s ease-out; }
+  @keyframes pop { 0% { transform: translateX(-50%) scale(.2); } 70% { transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
+  .tag { position: absolute; left: 3%; top: 5%; z-index: 3; background: rgba(11,18,38,.78); border-radius: 999px; padding: .5cqw 1.3cqw; font-size: 1.5cqw; font-weight: 600; max-width: 94%; white-space: nowrap; display: flex; align-items: center; gap: .8cqw; border: .25cqw solid var(--accent-c); }
+  .pips { display: flex; gap: .25cqw; } .pips i { width: .75cqw; height: .75cqw; border-radius: 50%; background: rgba(255,255,255,.2); } .pips i.on { background: var(--accent-c); }
+  .tree { animation: none; } .xmas .tree { animation: glow 1.4s infinite alternate; }
+  @keyframes glow { from { filter: drop-shadow(0 0 .5cqw #ffd34d); } to { filter: drop-shadow(0 0 2.2cqw #ffd34d); } }
+  .web { position: absolute; top: 0; right: 0; font-size: 3.5cqw; opacity: .7; z-index: 2; }
+
+  /* ---------- Street ---------- */
+  .street { width: min(1100px, 96vw); display: flex; justify-content: space-around; align-items: flex-end; gap: 2vw; position: relative; padding-bottom: 50px; }
+  .street::after { content: ''; position: absolute; left: -5vw; right: -5vw; bottom: 0; height: 50px; background: linear-gradient(#6c7385 0 10px, #4b5160 10px); z-index: -1; }
+  .lot { flex: 1; max-width: 330px; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: transform .2s; }
+  .lot:hover { transform: translateY(-4px); }
+  .lot .house { width: 100%; }
+  .lot .tag, .lot .lamp { display: none; }
+  .sign { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); padding: 7px 12px; border-radius: 12px; font-size: 13px; text-align: center; }
+  .sign b { display: block; font-size: 15px; }
+  .post { width: 8px; height: 150px; background: #2b2f3a; position: relative; align-self: flex-end; }
+  .post::before { content: ''; position: absolute; top: -10px; left: -9px; width: 26px; height: 14px; border-radius: 8px 8px 3px 3px; background: #2b2f3a; }
+  .post::after { content: ''; position: absolute; top: 2px; left: -4px; width: 16px; height: 8px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 30px 12px rgba(255, 210, 122, .35); opacity: 0; transition: opacity .4s; }
+  .night .post::after { opacity: 1; }
+
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center; z-index: 20; padding: 20px; }
+  .sheet { background: #121a33; border: 1px solid var(--line); border-radius: 20px; padding: 22px; max-width: 440px; width: 100%; max-height: 85vh; overflow: auto; }
+  .gift { border-left: 4px solid var(--accent); padding: 4px 0 4px 12px; margin-top: 14px; }
+  .gift b { display: block; } .gift span { color: var(--muted); font-size: 14px; }
+  .note { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--muted); background: var(--panel); padding: 6px 12px; border-radius: 999px; z-index: 10; white-space: nowrap; }
+
+  @media (max-width: 700px) {
+    .stage { padding-top: 180px; padding-bottom: 20px; }
+    .note { position: static; transform: none; display: block; margin: 16px auto 0; width: fit-content; white-space: normal; text-align: center; }
+    .side { width: 100%; }
+    .street { flex-wrap: wrap; } .post { display: none; } .lot { min-width: 45%; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="stars"></div>
+  <div class="bar">
+    <div class="title" id="title"></div>
+    <div class="seg" id="views"></div>
+    <div class="seg" id="dates"></div>
+    <button class="toggle" id="slip">💨 Slipped yesterday</button>
+  </div>
+  <div class="layout" id="layout"></div>
+</div>
+<canvas class="snow" id="snow"></canvas>
+<div class="note">Mockup with sample data. Tap a room, switch dates, visit the street.</div>
+<div id="modal"></div>
+
+<script>
+// ---------- Sample data ----------
+const ROOMS = {
+  creator: { emoji: '🎬', name: 'Creator loft', paper: '#f7dce8', color: '#ff5c9a', items: ['🎥', '💡', '🎙️', '📱', '🖼️', '🎬', '📺', '⭐', '🎞️', '🏆'] },
+  code:    { emoji: '💻', name: 'Code studio', paper: '#dbe6ff', color: '#4f8cff', items: ['💻', '🪑', '🖥️', '⌨️', '🎧', '📚', '🪴', '💡', '🚀', '🏆'] },
+  english: { emoji: '🗣️', name: 'English library', paper: '#ffe6d6', color: '#ff8a4c', items: ['📚', '🛋️', '🎧', '📖', '☕', '🌎', '🗺️', '✈️', '🎙️', '🏅'] },
+  math:    { emoji: '📐', name: 'Math room', paper: '#ebe0ff', color: '#a77bff', items: ['📓', '✏️', '📐', '🧮', '📏', '🔢', '📊', '🧠', '🎓', '🏆'] },
+  health:  { emoji: '💪', name: 'Home gym', paper: '#d8f6e8', color: '#3ccf91', items: ['👟', '🧘', '🏋️', '💧', '🥗', '🚲', '🥊', '🛌', '🍎', '🥇'] },
+  money:   { emoji: '💰', name: 'Sales office', paper: '#fff2cc', color: '#ffc23d', items: ['💼', '📞', '🗂️', '📈', '🤝', '🪴', '💰', '🖨️', '🏅', '🏆'] },
+};
+// A new item unlocks at these check-in counts: fast early rewards, harder later.
+const UNLOCK = [1, 3, 7, 14, 30, 50, 80, 120, 170, 230];
+// Where items sit: floor (f) or shelf (s), x in % of the room width, size in % of house width.
+const SLOTS = [
+  { x: 36, y: 13, sz: 6.2 }, { x: 17, y: 50, sz: 3.8 }, { x: 62, y: 13, sz: 5.6 }, { x: 14, y: 13, sz: 5.2 }, { x: 33, y: 50, sz: 3.8 },
+  { x: 84, y: 13, sz: 5 }, { x: 48, y: 50, sz: 3.6 }, { x: 50, y: 13, sz: 4.4 }, { x: 25, y: 13, sz: 3.8 }, { x: 72, y: 13, sz: 4 },
+];
+const DATES = [
+  { label: 'Jan 1', f: 1 / 365 }, { label: 'Mar 1', f: 59 / 365 }, { label: 'Jun 30', f: 181 / 365 }, { label: '🎄 Dec 25', f: 359 / 365, xmas: true },
+];
+const PEOPLE = [
+  { name: 'You', wall: '#c98f6b', roof: '#7a3b3b', c: { code: .82, math: .5, health: .66, english: .55, creator: .72, money: .45 }, gifts: [0, 2, 4, 9] },
+  { name: 'Sam', wall: '#8aa7c4', roof: '#2f4a6b', c: { code: .4, math: .2, health: .9, english: .7, creator: .3, money: .6 }, gifts: [0, 1, 3, 6] },
+  { name: 'Alex', wall: '#b9a77d', roof: '#4b5d3a', c: { code: .6, math: .75, health: .35, english: .25, creator: .85, money: .5 }, gifts: [0, 3, 5, 7] },
+];
+const GIFT_MSGS = [
+  ['💌', 'You, Dec 2026', 'Dear me: if you are reading this, you did it. Remember how scared you were to start?'],
+  ['🚀', 'Sam', 'Watching your code studio fill up all year was the best part of my feed.'],
+  ['🔥', 'Alex', 'You posted even on the days nobody watched. That is why people watch now.'],
+  ['☕', 'Sam', 'First English call without freezing. I was there. Proud of you.'],
+];
+
+let st = { view: 'house', who: 0, date: 3, slip: false, sel: 'code', prev: null };
+
+const checkins = (p, room) => Math.max(DATES[st.date].f === DATES[0].f ? (p.c[room] > .6 ? 1 : 0) : 0, Math.round(DATES[st.date].f * 365 * p.c[room]));
+const unlocked = (n) => UNLOCK.filter((u) => n >= u).length;
+const litToday = (p, room) => { if (st.date === 0 && ROOMS[room]) return checkins(p, room) > 0; const h = Math.sin((st.date + 1) * 12.9898 + room.length * 78.233 + p.name.length) * 43758.5453; return h - Math.floor(h) < p.c[room] + .1; };
+
+function room(p, id, extra = '') {
+  const r = ROOMS[id], n = checkins(p, id), k = unlocked(n), lit = litToday(p, id);
+  const prevK = st.prev ? st.prev[p.name + id] ?? 0 : k;
+  const items = r.items.slice(0, k).map((e, i) => {
+    const s = SLOTS[i];
+    return `<span class="item ${i >= prevK ? 'new' : ''}" style="left:${s.x}%;bottom:${s.y}%;--sz:${s.sz}">${e}</span>`;
+  }).join('');
+  return `<div class="room ${lit ? 'lit' : ''} ${st.sel === id && st.view === 'house' ? 'sel' : ''}" data-room="${id}" style="--paper:${r.paper};--accent-c:${r.color}">
+    <div class="win"></div><div class="shelf"></div><div class="floorboards"></div><div class="lamp"></div>
+    <div class="tag">${r.emoji} ${r.name}<span class="pips">${UNLOCK.map((_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span></div>
+    ${items}${extra}</div>`;
+}
+
+function living(p) {
+  const g = p.gifts[st.date];
+  const gifts = Array.from({ length: g }, (_, i) => `<span class="item" style="left:${70 + (i % 5) * 5.2}%;bottom:${13 + Math.floor(i / 5) * 9}%;--sz:3.4">🎁</span>`).join('');
+  const mess = st.slip ? `
+    <span class="item" style="left:16%;bottom:12%;--sz:3.4">📦</span><span class="item" style="left:46%;bottom:12%;--sz:2.8">🧦</span>
+    <span class="item" style="left:56%;bottom:12%;--sz:3">🍕</span><span class="item" style="left:28%;bottom:44%;--sz:2.6">📱</span><span class="web">🕸️</span>` : '';
+  return `<div class="room wide ${st.date === 3 || litToday(p, 'living') ? 'lit' : ''}" data-room="living" style="--paper:#f3e3cf;--accent-c:#ffc23d">
+    <div class="win"></div><div class="shelf"></div><div class="floorboards"></div><div class="lamp"></div>
+    <div class="tag">🎄 Living room · ${g} gift${g === 1 ? '' : 's'}</div>
+    <span class="item" style="left:20%;bottom:12%;--sz:8">🛋️</span>
+    <span class="item" style="left:24%;bottom:26%;--sz:3.4">🐈</span>
+    <span class="item" style="left:9%;bottom:50%;--sz:3.6">🖼️</span>
+    <span class="item" style="left:41%;bottom:13%;--sz:5">📺</span>
+    <span class="item tree" style="left:82%;bottom:12%;--sz:13">🎄</span>
+    ${gifts}${mess}</div>`;
+}
+
+function house(p) {
+  return `<div class="house ${st.slip && p === PEOPLE[0] ? 'dusty' : ''}" style="--wall:${p.wall};--roof:${p.roof}">
+    <div class="roof"><div class="snowcap"></div><div class="chimney"></div>${room(p, 'creator')}<div class="lights">${'<i></i>'.repeat(18)}</div></div>
+    <div class="body">
+      <div class="storey">${room(p, 'code')}${room(p, 'english')}${room(p, 'math')}</div>
+      <div class="storey ground-floor">${room(p, 'health')}${living(p)}${room(p, 'money')}</div>
+    </div>
+    <div class="ground"></div></div>`;
+}
+
+function side(p) {
+  const ids = Object.keys(ROOMS);
+  const lit = ids.filter((id) => litToday(p, id)).length;
+  const items = ids.reduce((a, id) => a + unlocked(checkins(p, id)), 0);
+  const days = ids.reduce((a, id) => a + checkins(p, id), 0);
+  const sel = ROOMS[st.sel];
+  let detail = '';
+  if (sel) {
+    const n = checkins(p, st.sel), k = unlocked(n), next = UNLOCK[k];
+    detail = `<p class="kicker" style="margin-top:16px">${sel.emoji} ${sel.name}</p>
+      <p class="muted">${n} check-in${n === 1 ? '' : 's'} · ${k}/10 items${next ? ` · next item in <b style="color:var(--text)">${next - n} more days</b>` : ' · room complete 🏆'}</p>`;
+  } else if (st.sel === 'living') detail = `<p class="kicker" style="margin-top:16px">🎄 Living room</p><p class="muted">Friends' gifts pile up under the tree all year, sealed until Christmas. The cat is the future pet idea.</p>`;
+  return `<div class="side">
+    <p class="kicker">${DATES[st.date].xmas ? 'Christmas night 2027' : DATES[st.date].label + ', 2027'}</p>
+    <h3>${p.name === 'You' ? 'Your house' : p.name + "'s house"}</h3>
+    <div class="stat"><span>Rooms lit today</span><b>${lit}/6</b></div>
+    <div class="stat"><span>Items earned</span><b>${items}/60</b></div>
+    <div class="stat"><span>Total check-ins</span><b>${days}</b></div>
+    <div class="stat"><span>Gifts under the tree</span><b>${p.gifts[st.date]} 🎁</b></div>
+    ${detail}
+    <ul class="legend">
+      <li>💡 Lights on = you did that room's daily action today</li>
+      <li>🪑 New item = every milestone of check-ins (fast at first)</li>
+      <li>📦 Mess + dust = a stop-doing slip. Clears in ~a week</li>
+      <li>🎁 Gifts from friends stay wrapped until Dec 25</li>
+    </ul>
+    ${DATES[st.date].xmas && p.name === 'You' ? '<button class="primary" data-open>🎁 Open your gifts</button>' : ''}
+    ${st.who ? '<button class="primary" data-home>← Back to my house</button>' : ''}
+  </div>`;
+}
+
+function street() {
+  return `<div class="street">${PEOPLE.map((p, i) => {
+    const lit = Object.keys(ROOMS).filter((id) => litToday(p, id)).length;
+    return `${i ? '<div class="post"></div>' : ''}<div class="lot" data-visit="${i}">${house(p)}
+      <div class="sign"><b>${p.name}</b>${lit}/6 rooms lit today · ${p.gifts[st.date]} 🎁</div></div>`;
+  }).join('')}</div>`;
+}
+
+function snapshot() {
+  const m = {};
+  for (const p of PEOPLE) for (const id of Object.keys(ROOMS)) m[p.name + id] = unlocked(checkins(p, id));
+  return m;
+}
+
+function render() {
+  const p = PEOPLE[st.who], xmas = !!DATES[st.date].xmas;
+  const stage = document.getElementById('stage');
+  stage.classList.toggle('night', xmas);
+  stage.classList.toggle('xmas', xmas);
+  document.getElementById('title').innerHTML = `My 2027 House<small>${st.view === 'street' ? 'Your crew\'s street' : p.name === 'You' ? 'Rooms are your goals' : `Visiting ${p.name}`}</small>`;
+  document.getElementById('views').innerHTML = [['house', '🏠 House'], ['street', '🏘️ Crew street']].map(([v, l]) => `<button class="${st.view === v ? 'on' : ''}" data-view="${v}">${l}</button>`).join('');
+  document.getElementById('dates').innerHTML = DATES.map((d, i) => `<button class="${st.date === i ? 'on' : ''}" data-date="${i}">${d.label}</button>`).join('');
+  document.getElementById('slip').classList.toggle('on', st.slip);
+  document.getElementById('layout').innerHTML = st.view === 'house' ? house(p) + side(p) : street();
+  st.prev = snapshot();
+}
+
+document.body.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-view],[data-date],[data-room],[data-visit],[data-home],[data-open],#slip,.modal');
+  if (!t) return;
+  if (t.classList.contains('modal')) { document.getElementById('modal').innerHTML = ''; return; }
+  if (t.dataset.view) { st.view = t.dataset.view; if (st.view === 'street') st.who = 0; }
+  else if (t.dataset.date) st.date = +t.dataset.date;
+  else if (t.dataset.visit) { st.who = +t.dataset.visit; st.view = 'house'; st.sel = 'code'; }
+  else if (t.dataset.room && st.view === 'house') st.sel = t.dataset.room;
+  else if (t.dataset.home !== undefined) st.who = 0;
+  else if (t.id === 'slip') st.slip = !st.slip;
+  else if (t.dataset.open !== undefined) {
+    document.getElementById('modal').innerHTML = `<div class="modal"><div class="sheet"><p class="kicker">Christmas 2027</p><h3 style="margin:6px 0 0">🎁 Your gifts are open</h3>
+      ${GIFT_MSGS.map(([e, from, msg]) => `<div class="gift"><b>${e} From ${from}</b><span>${msg}</span></div>`).join('')}
+      <p class="muted" style="margin-top:16px">Tap outside to close.</p></div></div>`;
+    return;
+  }
+  render();
+});
+
+// Snow on Christmas night
+const cv = document.getElementById('snow'), cx = cv.getContext('2d');
+const flakes = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 1.8, v: .0007 + Math.random() * .0016 }));
+(function snow() {
+  requestAnimationFrame(snow);
+  cv.width = innerWidth; cv.height = innerHeight;
+  if (!DATES[st.date].xmas) return;
+  cx.fillStyle = 'rgba(255,255,255,.9)';
+  for (const f of flakes) {
+    f.y += f.v; if (f.y > 1) { f.y = 0; f.x = Math.random(); }
+    cx.beginPath(); cx.arc((f.x + Math.sin(f.y * 10 + f.r) * .01) * cv.width, f.y * cv.height, f.r, 0, 7); cx.fill();
+  }
+})();
+
+render();
+</script>
+</body>
+</html>

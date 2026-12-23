@@ -1,0 +1,775 @@
+import { completeAlerts, trackAlerts, unlockAlerts } from './alerts';
+import { localize, uiText } from './i18n';
+import { town, connect, clearTown, partner, poll, rewardPet, beginSocial, creditSocial, type Neighbor } from './community';
+import { timeline } from './memories';
+import { weatherKey, weatherChoice, climate } from './weather';
+import { landmarks, decorations, gardenSlots, outdoorRewards } from './village';
+import { finishes, craftedItems, advance, project, projectCard, plots, selectPlan } from './workshop';
+import { companion, portrait, tickGarden } from './companion';
+import { trips, bond, garden, elapsed, pausedFor, resumeFocus, recordFocus, snapshot } from './together';
+import { grantFurniture, growthOf, historyOf } from './house/growth';
+import './style.css';
+import { Village } from './house/village';
+import { House2D } from './house/house2d';
+import { assignThemes, MAX_ROOMS, type HouseRenderer, type HouseView } from './house/themes';
+import { type TimerDraft, type BuildUI } from './build';
+import { ITEM } from './catalog';
+import { preserveBonuses, checkinReward, coins, focusBonus, messKeys } from './economy';
+import { openFriends } from './friends';
+import { type Placed } from './grid';
+import { clock, renderHud, showGoalSheet } from './hud';
+import { energy, focusVerb, mood, MOOD, petLine } from './pet';
+import { openPetPicker } from './petpick';
+import { welcome, editGoal, reflect } from './onboarding';
+import { dateKey, floorsByDistrict, load, save, smogLevel, uid, type Decor, type District } from './store';
+import * as api from './supa';
+
+const app = document.getElementById('app')!;
+const state = load();
+let city: HouseRenderer | null = null;
+let preview = false;
+let collapsed = true;
+let visiting: api.Friend | null = null;
+let boxes: api.GiftBox[] = [];
+let syncedLetters = 0;
+let ui: BuildUI | null = null;
+
+let petNudge = 0; // taps on your buddy change what it says
+let celebrate = 0; // bump to make your buddy jump
+
+const force2D = new URLSearchParams(location.search).has('2d');
+let weather = weatherChoice(localStorage.getItem(weatherKey));
+function changeWeather(value: string) {
+  weather = weatherChoice(value);
+  localStorage.setItem(weatherKey, weather);
+  refresh();
+}
+
+// Invite links look like /?join=CODE. Remember the code until the person is signed in.
+const params = new URLSearchParams(location.search);
+const returningFromEmail = location.hash.includes('access_token=') && localStorage.getItem('city2027:signin') === 'friends';
+const inviteCode = params.get('friend');
+if (inviteCode && /^[a-f0-9]{12}$/i.test(inviteCode)) {
+  localStorage.setItem('city2027:friend', inviteCode);
+  params.delete('friend');
+  history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
+}
+const joinCode = params.get('join');
+if (joinCode) {
+  localStorage.setItem('city2027:join', joinCode);
+  params.delete('join');
+  history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : ''));
+}
+
+const pendingInvite = () => localStorage.getItem('city2027:friend') || localStorage.getItem('city2027:join');
+let syncing: Promise<void> | null = null;
+let syncReady = false;
+function persist() {
+  save(state);
+  if (syncReady) api.pushCity(state);
+}
+
+/** After sign-in: keep whichever copy of the house is newer, seal any local letter, fetch gift boxes. */
+function sync() {
+  return (syncing ??= syncOnce().finally(() => {
+    syncing = null;
+  }));
+}
+async function syncOnce() {
+  if (!(await api.userId())) {
+    if (state.onboarded && grantFurniture(state).length) {
+      save(state);
+      refresh();
+    }
+    return;
+  }
+  const remote = await api.pullCity();
+  if (remote && (remote.updatedAt ?? 0) > state.updatedAt) Object.assign(state, remote, { letter: state.letter });
+  if (!state.onboarded) {
+    showAccountStatus(true);
+    return;
+  }
+  if (!city) showCity();
+  syncReady = true;
+  if (state.letter.trim()) {
+    await api.sealLetter(state.letter.trim());
+    state.letter = ''; // sealed on the server now: not even this device can read it
+  }
+  grantFurniture(state);
+  connect(state, refresh);
+  persist();
+  [boxes, syncedLetters] = await Promise.all([api.giftBoxes().catch(() => []), api.letterCount().catch(() => 0)]);
+  if (state.onboarded && city) refresh();
+}
+
+function showAccountStatus(signedIn: boolean) {
+  if (city) return;
+  app.classList.toggle('account-connected', signedIn);
+}
+function showOnboarding() {
+  welcome(
+    app,
+    state,
+    async () => {
+      state.onboarded = true;
+      persist();
+      showCity();
+      await sync().catch(() => {});
+      if ((inviteCode || joinCode || returningFromEmail) && pendingInvite() && (await api.userId())) friends();
+    },
+    () => friends(undefined, true),
+  );
+}
+
+function showCity() {
+  document.getElementById('sync-overlay')?.remove();
+  app.onclick = app.oninput = app.onsubmit = null;
+  app.innerHTML = '<div id="scene"></div><div id="hud"></div><div id="modals"></div><div id="toast"></div>';
+  const scene = document.getElementById('scene')!;
+  try {
+    if (force2D) throw new Error('2D requested');
+    city = new Village(scene);
+  } catch {
+    scene.innerHTML = '';
+    city = new House2D(scene); // no WebGL (e.g. hardware acceleration off): draw the house in 2D
+  }
+
+  city.onPetTap = petTap;
+  refresh();
+  if (!state.pet) adopt();
+}
+
+function adopt() {
+  openPetPicker(document.getElementById('modals')!, state.pet, (p) => {
+    const first = !state.pet;
+    state.pet = p;
+    persist();
+    celebrate++;
+    refresh();
+    if (first) toast(`${p.name} moved in! 🏠`);
+  });
+}
+
+function petTap() {
+  if (visiting || preview || !state.pet || state.focus || ui) return;
+  petNudge++;
+  refresh();
+  companion(document.getElementById('modals')!, state, () => {
+    celebrate++;
+    persist();
+    refresh();
+  });
+}
+
+// ---------------------------------------------------------------- focus sessions
+
+// A restored timer may need a fresh user gesture to unlock browser audio.
+function unlockRestoredTimer() {
+  if (state.focus) unlockAlerts();
+}
+document.addEventListener('pointerup', unlockRestoredTimer);
+document.addEventListener('keydown', unlockRestoredTimer);
+
+let recap: string | undefined;
+function startFocus(goal: string, minutes: number, task: string, resume = false, friend?: Neighbor) {
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180 || state.focus) return;
+  if (resume) {
+    if (!resumeFocus(state, goal)) return;
+  } else {
+    if (pausedFor(state, goal)) return;
+    state.focus = { goal, start: Date.now(), minutes, task };
+  }
+  if (state.focus) beginSocial(state.focus, friend);
+  recap = undefined;
+  collapsed = true;
+  unlockAlerts();
+  trackAlerts(state.focus, secondsLeft());
+  ui = null;
+  preview = false;
+  visiting = null;
+  persist();
+  refresh();
+}
+
+const secondsLeft = () => (state.focus ? state.focus.minutes * 60 - (state.focus.offset ?? 0) - elapsed(state.focus) : 0);
+
+function finishFocus(pause = false) {
+  const f = state.focus;
+  if (!f) return;
+  const now = Date.now();
+  const built = advance(state, now);
+  const session = recordFocus(state, now, pause);
+  creditSocial(state, f, elapsed(f, now), !!session?.done);
+  const minutes = session?.minutes ?? 0;
+  const goal = state.districts.find((d) => d.id === f.goal);
+  if (session?.done && goal) {
+    const day = session.day;
+    const today = state.checkins[day] ?? [];
+    const reward = today.includes(f.goal) ? 0 : checkinReward(state, f.goal, day);
+    if (!today.includes(f.goal)) state.checkins[day] = [...today, f.goal];
+    grantFurniture(state);
+    celebrate++;
+    const bonus = reward + focusBonus(minutes);
+    if (built.length) buildToast(built, bonus);
+    else
+      toast(
+        `${state.pet?.name ?? 'Buddy'} · ${minutes} min together · +${bonus} 🪙 · ${session.trip !== undefined ? trips[session.trip].title : 'Goal complete'}`,
+      );
+  } else {
+    if (built.length) buildToast(built);
+    if (session && !pause) recap = session.goal;
+    if (!session) toast('Session ended.');
+  }
+  persist();
+  refresh();
+  // Returning to a long-expired timer should credit the work without ringing an old alarm.
+  const deadline = f.start + (f.minutes * 60 - (f.offset ?? 0)) * 1000;
+  if (session?.done && goal && now - deadline < 60000) completeAlerts();
+}
+function buildToast(built: ReturnType<typeof advance>, bonus = 0) {
+  toast(
+    'Look what we built together! ' +
+      built.map((x) => landmarks[x.id][1] + ' complete!').join(' · ') +
+      (bonus ? ` · +${bonus} 🪙` : ''),
+  );
+}
+let lastStage = 0;
+// tick the timer without re-rendering everything
+setInterval(() => {
+  if (!state.focus) return;
+  const left = secondsLeft();
+  if (left <= 0) return finishFocus();
+  trackAlerts(state.focus, left);
+  const idx = state.districts.findIndex((d) => d.id === state.focus!.goal);
+  const built = advance(state);
+  if (built.length) {
+    celebrate++;
+    persist();
+    refresh();
+    buildToast(built);
+  }
+  if (idx >= 0) {
+    const card = document.querySelector<HTMLElement>('.panel.focus .work-progress');
+    const plan = project(state, idx);
+    if (card && Number(card.dataset.step) !== plan.step) refresh();
+    else if (card) {
+      card.outerHTML = projectCard(state, idx);
+      const updated = document.querySelector<HTMLElement>('.panel.focus .work-progress');
+      if (updated) localize(updated);
+    }
+  }
+  tickGarden(state);
+  const live = garden(state);
+  if (live.stage !== lastStage) {
+    lastStage = live.stage;
+    refresh();
+  }
+  const el = document.getElementById('focus-time');
+  if (el) el.textContent = clock(left);
+  const bar = document.getElementById('focus-bar');
+  if (bar) bar.style.width = `${Math.round((1 - left / (state.focus.minutes * 60)) * 100)}%`;
+}, 1000);
+
+function friends(friendId?: string, syncOnly = false) {
+  if (state.focus) return;
+  const signedOut = () => {
+    clearTown();
+    api.setShareNames(false);
+    boxes = [];
+    syncedLetters = 0;
+    refresh();
+  };
+  let host = document.getElementById('modals') ?? document.getElementById('sync-overlay');
+  if (!host) {
+    host = document.body.appendChild(document.createElement('div'));
+    host.id = 'sync-overlay';
+  }
+  openFriends(host, {
+    syncOnly,
+    state,
+    friendId,
+    focus: (f, id, min, task) => {
+      const old = pausedFor(state, id);
+      visiting = null;
+      startFocus(id, old?.pausedMinutes ?? min, task, !!old, f);
+    },
+    logout: async () => {
+      await api.signOut();
+      signedOut();
+    },
+    changed: () => {
+      persist();
+      refresh();
+    },
+    visit: (f) => {
+      visiting = f;
+      preview = false;
+      ui = null;
+      refresh();
+    },
+    signedIn: sync,
+    signedOut,
+  });
+}
+
+let toastTimer = 0;
+function toast(text: string) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = uiText(text);
+  el.className = 'show';
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (el.className = ''), 3200);
+}
+
+function buddyMessage(now: Date) {
+  const last = state.sessions.at(-1);
+  const days = Object.values(state.checkins).filter((x) => x.length).length;
+  const discovery = (
+    {
+      7: 'the river',
+      14: 'a meadow',
+      30: 'a mountain trail',
+      60: 'a waterfall',
+      100: 'the beach',
+      365: 'the full island',
+    } as Record<number, string>
+  )[days];
+  if (discovery && state.checkins[dateKey(now)]?.length) return 'We found ' + discovery + '! Take a look around.';
+  if (mood(state, now) === 'missing') return petLine(state, petNudge, now);
+  const i = state.districts.findIndex((d) => d.id === last?.goal);
+  if (i >= 0) {
+    const p = project(state, i);
+    if (p.seconds) return 'Just ' + Math.ceil(p.minutes - p.seconds / 60) + ' more minutes to finish our ' + p.name + '!';
+    if (last?.day === dateKey(now) && state.builds?.at(-1)?.day === last.day)
+      return 'Look what we built together! Check our journal.';
+  }
+  return petLine(state, petNudge, now);
+}
+function refresh() {
+  if (!document.getElementById('hud')) return; // still in onboarding
+  const now = new Date();
+  const opts = climate(weather, now, preview);
+  const lit = preview ? state.districts.map((d) => d.id) : (state.checkins[dateKey(now)] ?? []);
+  const smog = preview ? 0 : smogLevel(state, now);
+  const m = mood(state, now);
+  const focusIdx = state.focus ? state.districts.findIndex((d) => d.id === state.focus!.goal) : -1;
+  const friendship = bond(state);
+  const petView = state.pet
+    ? {
+        species: state.pet.species,
+        color: state.pet.color,
+        name: state.pet.name,
+        mood: m,
+        size: friendship.size,
+        outfit: friendship.outfit,
+        moodEmoji: MOOD[m].emoji,
+        focusZone: focusIdx >= 0 && focusIdx < MAX_ROOMS ? String(focusIdx) : null,
+        celebrate,
+      }
+    : null;
+  const mine: HouseView = {
+    ...houseView(
+      state.districts,
+      floorsByDistrict(state),
+      lit,
+      boxes.length + syncedLetters,
+      smog,
+      opts,
+      state.placed,
+      state.decor,
+      preview,
+    ),
+    pet: petView,
+    companion: state.sharedBuddy ?? state.social?.companion,
+  };
+  const gift = town?.unread && town.events.find((x) => x.kind === 'gift' && Date.now() - Date.parse(x.stamp) < 86400000);
+  if (!state.focus && gift && !preview) {
+    const sender = town?.friends.find((f) => f.id === gift.actor);
+    if (sender?.city?.pet) mine.delivery = { ...sender.city.pet, name: sender.name };
+  }
+  const pal = state.focus ? partner() : undefined;
+  if (pal?.city?.pet) mine.guest = { ...pal.city.pet, name: pal.name };
+  mine.finishes = state.finishes;
+  mine.plots = plots(state, ui?.tab === 'plans' ? ui.zone : undefined, preview);
+  if (ui?.tab === 'plans' && mine.plots[+ui.zone]) mine.plots[+ui.zone].project = ui.choice;
+  mine.openPlot = (i) => {
+    if (ui || state.focus || preview || visiting || !state.districts[i]) return;
+    openGoal(state.districts[i].id);
+  };
+  mine.garden = snapshot(state, now);
+  lastStage = mine.garden.stage;
+  const history = historyOf(state.checkins);
+  Object.assign(mine, {
+    home: state.home ?? 'cabin',
+    history: timeline(state, history),
+    achievements: state.achievements,
+    personality: friendship.personality,
+    latest: state.builds?.at(-1),
+    buildCount: state.builds?.length ?? 0,
+    growth: growthOf(state.checkins, history),
+    changeHome: (home: NonNullable<HouseView['home']>) => {
+      state.home = home;
+      persist();
+      refresh();
+    },
+  } satisfies Partial<HouseView>);
+  const vc = visiting?.city;
+  const theirs = vc
+    ? {
+        ...houseView(
+          vc.districts as District[],
+          vc.floors,
+          vc.day === dateKey() ? (vc.lit ?? []) : [],
+          0,
+          vc.smog,
+          opts,
+          vc.placed ?? [],
+          vc.decor ?? {},
+          false,
+        ),
+        visiting: true,
+        plots: vc.village?.map((completed) => ({ completed })),
+        finishes: vc.finishes,
+        garden: vc.garden,
+        home: vc.home,
+        growth: vc.growth,
+        pet: vc.pet ? { ...vc.pet, moodEmoji: MOOD[vc.pet.mood]?.emoji ?? '🙂', focusZone: null, celebrate: 0 } : null,
+      }
+    : null;
+  city?.update(theirs ?? mine);
+  renderHud(
+    document.getElementById('hud')!,
+    document.getElementById('modals')!,
+    state,
+    {
+      preview,
+      smog: vc ? vc.smog : smog,
+      collapsed,
+      recap,
+      visiting: vc
+        ? { name: visiting!.name, items: (vc.village ?? []).reduce((n, c) => n + Object.keys(c).length, 0), stops: vc.stops }
+        : null,
+      coins: coins(state),
+
+      build: ui ? { ui, valid: true } : null,
+      pet: state.pet
+        ? {
+            ...state.pet,
+            moodEmoji: MOOD[m].emoji,
+            moodLabel: MOOD[m].label,
+            energy: energy(state, now),
+            line: buddyMessage(now),
+          }
+        : null,
+      focus: (() => {
+        const f = state.focus,
+          g = f && state.districts.find((d) => d.id === f.goal);
+        return f && g
+          ? {
+              goal: g,
+              minutes: f.minutes,
+              left: secondsLeft(),
+              verb: focusVerb(assignThemes(state.districts)[focusIdx] ?? ''),
+            }
+          : null;
+      })(),
+      boxes,
+      letters: syncedLetters + (state.letter.trim() ? 1 : 0),
+    },
+    {
+      toggleSlip,
+      togglePreview: () => {
+        preview = !preview;
+        refresh();
+      },
+      restoreGoal: (id) => {
+        const d = state.archived?.find((d) => d.id === id);
+        if (!d || state.districts.length >= MAX_ROOMS) return;
+        preserveBonuses(state);
+        state.archived = state.archived?.filter((d) => d.id !== id);
+        state.districts.push(d);
+        persist();
+        refresh();
+      },
+      editGoals: (id) =>
+        editGoal(document.getElementById('modals')!, state, id, () => {
+          persist();
+          refresh();
+        }),
+      reflect: (i) =>
+        reflect(
+          document.getElementById('modals')!,
+          state,
+          () => {
+            persist();
+            refresh();
+            if (state.letter.trim()) void sync().catch(() => {});
+          },
+          i,
+        ),
+      toggleCollapsed: () => {
+        recap = undefined;
+        collapsed = !collapsed;
+        refresh();
+      },
+      openFriends: () => friends(visiting?.id),
+      sharePhoto: () => city?.sharePhoto?.(),
+      languageChanged: refresh,
+      syncDevices: () => friends(undefined, true),
+      leaveVisit: () => {
+        visiting = null;
+        refresh();
+      },
+      openBuild: () => {
+        preview = false;
+        visiting = null;
+        ui = { tab: 'rooms', msg: '' };
+        refresh();
+      },
+      clean: () => {
+        state.cleaned = [...(state.cleaned ?? []), ...messKeys(state)];
+        persist();
+        toast('🧹 All tidy!');
+        refresh();
+      },
+      build: buildAction,
+      openGoal,
+      petTap,
+      companionTab: (tab) =>
+        companion(
+          document.getElementById('modals')!,
+          state,
+          () => {
+            celebrate++;
+            persist();
+            refresh();
+          },
+          tab,
+        ),
+      editPet: adopt,
+      endFocus: finishFocus,
+      resume: (id) => startFocus(id, pausedFor(state, id)?.pausedMinutes ?? 0, '', true),
+      dismissRecap: () => {
+        recap = undefined;
+        refresh();
+      },
+    },
+  );
+}
+
+function openGoal(id: string, draft: TimerDraft = {}) {
+  const d = state.districts.find((x) => x.id === id);
+  if (!d) return;
+  const paused = pausedFor(state, id);
+  showGoalSheet(
+    document.getElementById('modals')!,
+    d,
+    (state.checkins[dateKey()] ?? []).includes(id),
+    state.pet?.name ?? null,
+    {
+      project: projectCard(state, state.districts.indexOf(d)),
+      draft,
+      paused,
+      resume: () => startFocus(id, paused?.pausedMinutes ?? 0, '', true),
+      stop: () => {
+        if (!paused) return;
+        delete paused.pausedMinutes;
+        recap = id;
+        collapsed = true;
+        persist();
+        refresh();
+      },
+      backLabel: draft.fromPicker ? 'Back to goals' : collapsed ? 'Back to menu' : 'Back to goals',
+      workshop: (values) => {
+        const i = state.districts.indexOf(d);
+        ui = { tab: 'plans', zone: String(i), choice: project(state, i).id, msg: '', draft: values };
+        refresh();
+      },
+      focus: (min, task) => startFocus(id, min, task),
+    },
+  );
+}
+
+function houseView(
+  districts: District[],
+  floors: Record<string, number>,
+  lit: string[],
+  gifts: number,
+  smog: number,
+  o: { night: boolean; snow: boolean },
+  placed: Placed[],
+  decor: Record<string, Decor>,
+  showcase: boolean,
+): HouseView {
+  const themes = assignThemes(districts);
+  return {
+    rooms: districts.slice(0, MAX_ROOMS).map((d, i) => ({
+      id: d.id,
+      name: d.name,
+      emoji: d.emoji,
+      color: d.color,
+      theme: themes[i],
+      checkins: floors[d.id] ?? 0,
+      lit: lit.includes(d.id),
+    })),
+    placed,
+    decor,
+    showcase,
+    pet: null,
+    gifts,
+    mess: smog > 0.15,
+    ...o,
+    changeWeather,
+  };
+}
+
+function toggleSlip(id: string) {
+  const map = state.slips;
+  const k = dateKey();
+  const set = new Set(map[k] ?? []);
+  set.has(id) ? set.delete(id) : set.add(id);
+  if (set.size) map[k] = [...set];
+  else delete map[k];
+  persist();
+  refresh();
+}
+
+// ---------------------------------------------------------------- build mode
+
+function buildAction(b: string, arg: string) {
+  if (!ui) return;
+  ui.msg = '';
+
+  switch (b) {
+    case 'done':
+    case 'confirm': {
+      const previous = ui;
+      ui = null;
+      if (previous.tab === 'plans') {
+        const i = Number(previous.zone);
+        if (b === 'confirm' && selectPlan(state, i, previous.choice)) persist();
+        refresh();
+        openGoal(state.districts[i].id, previous.draft);
+        return;
+      }
+      break;
+    }
+    case 'plan':
+      if (ui.tab === 'plans') ui.choice = arg;
+      break;
+    case 'finish': {
+      const [id, color] = arg.split(':');
+      const f = finishes.find((f) => f.id === color);
+      if (!f || !craftedItems(state).includes(id)) break;
+      const key = 'finish:' + f.id;
+      if (f.price && !state.owned.includes(key)) {
+        if (coins(state) < f.price) {
+          ui.msg = 'Earn more coins by finishing goals.';
+          break;
+        }
+        state.spent += f.price;
+        state.owned.push(key);
+      }
+      (state.finishes ??= {})[id] = f.id;
+      toast(f.name + ' applied.');
+      persist();
+      break;
+    }
+    case 'tab':
+      if (ui.tab !== 'plans' && (arg === 'colors' || arg === 'rooms')) ui.tab = arg;
+      break;
+    case 'buy':
+    case 'take': {
+      const it = ITEM[arg];
+      if (!it || (!decorations.includes(arg) && it.where !== 'out')) break;
+      if (outdoorRewards(state).length >= gardenSlots.length) {
+        ui.msg = 'Put a decoration away to free a garden spot.';
+        break;
+      }
+      if (b === 'buy') {
+        if (!decorations.includes(arg) || arg === 'trophy' || coins(state) < it.price) {
+          ui.msg = 'Finish a focus timer to earn more coins.';
+          break;
+        }
+        state.spent += it.price;
+      } else {
+        if (!state.inventory[arg]) break;
+        if (!--state.inventory[arg]) delete state.inventory[arg];
+      }
+      state.placed.push({ id: arg, zone: 'yard', gx: 0, gz: 0, r: 0, uid: uid() });
+      persist();
+      ui.msg = it.name + ' added to the garden.';
+      break;
+    }
+    case 'store': {
+      const item = outdoorRewards(state).find((p) => p.uid === arg);
+      if (!item) break;
+      state.placed = state.placed.filter((p) => p !== item);
+      state.inventory[item.id] = (state.inventory[item.id] ?? 0) + 1;
+      persist();
+      break;
+    }
+  }
+  refresh();
+}
+
+// Magic-link sign-ins land here with a session in the URL.
+api.sb?.auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_OUT') {
+    showAccountStatus(false);
+    syncReady = false;
+    setTimeout(clearTown, 0);
+  }
+  if (event === 'SIGNED_IN') setTimeout(() => sync().catch(() => {}), 0);
+});
+
+state.onboarded ? showCity() : showOnboarding();
+
+// Keep daily lights and the sky in sync when a tab stays open overnight.
+let skyHour = new Date().toDateString() + new Date().getHours();
+setInterval(() => {
+  const now = new Date(),
+    hour = now.toDateString() + now.getHours();
+  if (hour !== skyHour) {
+    skyHour = hour;
+    refresh();
+  }
+}, 60000);
+
+// a session that ran out while the app was closed still counts
+trackAlerts(state.focus, secondsLeft());
+if (state.focus && secondsLeft() <= 0) finishFocus();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.focus && secondsLeft() <= 0) finishFocus();
+});
+sync()
+  .then(async () => {
+    if (state.onboarded && (inviteCode || joinCode || returningFromEmail) && pendingInvite() && (await api.userId()))
+      friends();
+  })
+  .catch(() => toast("Couldn't sync. Your village is saved on this device."));
+document.addEventListener('social-invite', (e) =>
+  toast('Invitation sent to ' + (e as CustomEvent<string>).detail + '. They can join while you focus.'),
+);
+document.addEventListener('friend-coins', () => toast('New friendship! You each earned 50 coins.'));
+document.addEventListener('friend-charm', () => toast('Heart crown unlocked! Equip it in Buddy care.'));
+document.addEventListener('village-shared', () => {
+  if (state.sharedBuddy || state.social?.companion) return;
+  const buddy = (state.sharedBuddy = rewardPet(state));
+  persist();
+  celebrate++;
+  refresh();
+  void poll();
+  document.querySelector('[data-share-reward]')?.remove();
+  const banner = document.createElement('div');
+  banner.className = 'friend-reward buddy-arrival';
+  banner.setAttribute('role', 'status');
+  banner.innerHTML = `${portrait(buddy)}<div><b>Meet your new companion!</b><p>Thanks for sharing! Your new buddy is in the village.</p></div>`;
+  localize(banner);
+  document.body.append(banner);
+  const dismiss = () => window.setTimeout(() => banner.remove(), 4400);
+  if (document.hidden) document.addEventListener('visibilitychange', dismiss, { once: true });
+  else dismiss();
+});
+document.addEventListener('social-error', () => toast('Could not connect to your friend. Your personal timer is running.'));

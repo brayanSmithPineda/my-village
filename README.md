@@ -1,0 +1,48 @@
+# My Village
+
+Choose a buddy, set a goal, and start a focus timer. While you work, your buddy builds a village. A few minutes of practice might lay the foundation for a waterwheel. Come back tomorrow to finish it.
+
+[Play the hosted game](https://my-2027-house.vercel.app/) · [Jugar en español](https://my-2027-house.vercel.app/?lang=es) · [Setup](SETUP.md) · [Contribute](CONTRIBUTING.md)
+
+<p align="center">
+  <img width="30%" src="docs/camp.png" alt="First day at the campsite">
+  <img width="30%" src="docs/focus.png" alt="A buddy working during a focus session">
+  <img width="30%" src="docs/village.png" alt="Preview of the finished village at night">
+</p>
+
+## How it works
+
+- **Focus at your pace.** Pause and resume a session, keep the minutes you earned, and finish the timer to complete your goal.
+- **Build outdoors.** Pick a project for each goal. Earn coins for decorations and explore different weather, lighting, and art styles.
+- **Bring a buddy.** Share or copy a game link to unlock a second companion. A personal invitation through Friends connects two players, who can visit, focus together and earn rewards.
+- **Start as a guest.** Progress stays in browser storage. Clearing site data removes local saves. Sign in for cloud sync and social features.
+
+## Run locally
+
+Use Node.js 22.12 or newer and npm. From the project root, run
+
+```sh
+npm ci
+npm run dev -- --port 5174
+```
+
+Open [localhost:5174](http://localhost:5174/). Guest play works without credentials. Try [the 2D view](http://localhost:5174/?2d) if WebGL is unavailable.
+
+For sign-in, use your own Supabase project. Follow [the setup guide](SETUP.md) for migrations, authentication, deployment and browser tests. Keep private keys out of browser configuration.
+
+## Project map
+
+| Directory | What lives there |
+| --- | --- |
+| `src/` | TypeScript app, timers, local saves, translations and social features |
+| `src/house/` | Three.js scenes, models, camera controls and 2D fallback |
+| `supabase/migrations/` | Database schema, access policies and friendship rewards |
+| `tests/` | Node tests and Chromium scenarios |
+
+Run `npm test` for logic checks and `npm run build` for type checking and a production build.
+
+## License and artwork
+
+The source code and documentation are available under the [MIT License](LICENSE). The project name and logo remain with their owner. The logo, screenshots and standalone artwork are excluded from the MIT grant. The model-generating code is included. Dependencies retain their own licenses.
+
+This edition includes original companions. The hosted game may offer additional characters.
