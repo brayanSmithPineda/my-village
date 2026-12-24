@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { skySelect } from '../weather';
 import * as T from 'three';
 import { Outside } from './outside.js';
@@ -26,15 +27,28 @@ export class Village {
     ${skySelect()}
     <button data-growth>Growth</button>
    </div>
-   <div class="map-zoom"><button data-zoom="in" aria-label="Zoom in">+</button><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="all" aria-label="Show village">⌂</button></div>
+   <div class="map-zoom"><button data-zoom="in" aria-label="Zoom in">+</button><button data-zoom="out" aria-label="Zoom out">−</button><button data-rotate aria-pressed="false">↻</button><button data-zoom="all" aria-label="Show village">⌂</button></div>
    <div class="growth-player" hidden><button data-play>Pause</button><output></output><input type="range" aria-label="Garden history" min="0" step="1"><button data-stop>Done</button></div>`;
     el.append(canvas, ui);
     this.worldStyle = new WorldStyle(ui.querySelector('.render-style'));
     this.outside = new Outside(this);
+    const rotate = ui.querySelector('[data-rotate]');
+    const setRotation = (enabled) => {
+      const controls = this.outside.controls;
+      controls.mouseButtons.LEFT = enabled ? T.MOUSE.ROTATE : T.MOUSE.PAN;
+      controls.touches.ONE = enabled ? T.TOUCH.ROTATE : T.TOUCH.PAN;
+      rotate.setAttribute('aria-pressed', String(enabled));
+      canvas.style.cursor = enabled ? 'move' : 'grab';
+    };
+    setRotation(false);
     ui.querySelector('.map-zoom').onclick = (e) => {
+      if (e.target === rotate) return setRotation(rotate.getAttribute('aria-pressed') !== 'true');
       const id = e.target.dataset.zoom;
-      if (id === 'all') this.outside.center(null);
-      else if (id) this.outside.zoom(id === 'in' ? 1.32 : 0.76);
+      if (id === 'all') {
+        this.outside.finishShot();
+        setRotation(false);
+        this.outside.center(null);
+      } else if (id) this.outside.zoom(id === 'in' ? 1.32 : 0.76);
     };
     this.ro = new ResizeObserver(() => {
       r.setSize(el.clientWidth, el.clientHeight);
@@ -43,10 +57,18 @@ export class Village {
     this.ro.observe(el);
     let start;
     canvas.onpointerdown = (e) => {
-      start = e.isPrimary ? [e.clientX, e.clientY] : null;
+      start = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null;
     };
-    canvas.onpointerup = (e) => {
+    canvas.onpointermove = (e) => {
+      if (start && Math.hypot(start[0] - e.clientX, start[1] - e.clientY) > 7) start = null;
+    };
+    canvas.onpointercancel = () => {
+      start = null;
+    };
+    // Open on click so a touch cannot also click the newly opened sheet behind it.
+    canvas.onclick = (e) => {
       if (!start || Math.hypot(start[0] - e.clientX, start[1] - e.clientY) > 7) return;
+      start = null;
       const rect = canvas.getBoundingClientRect(),
         ray = new T.Raycaster();
       // A weather change can rebuild the scene between animation frames.
@@ -66,7 +88,9 @@ export class Village {
     });
   }
   sharePhoto() {
-    return new Promise(resolve => { this.outside.shareFrame = resolve; });
+    return new Promise((resolve) => {
+      this.outside.shareFrame = resolve;
+    });
   }
   update(v) {
     const p = v.pet;
@@ -76,6 +100,11 @@ export class Village {
       this.pet = p ? makePet(p.species, p.color, p.focusZone ? 'helmet' : p.outfit) : null;
       this.key = key;
     }
+    const labels = ['Zoom in', 'Zoom out', 'Rotate by dragging', 'Show village'];
+    this.overlay.querySelectorAll('.map-zoom button').forEach((button, i) => {
+      button.title = t(labels[i]);
+      button.setAttribute('aria-label', button.title);
+    });
     this.outside.update(v);
     requestAnimationFrame(() => {
       if (this.el.isConnected) this.outside.fit();

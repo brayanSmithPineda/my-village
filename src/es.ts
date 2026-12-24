@@ -178,6 +178,7 @@ export const es: Record<string, string> = {
   'Dream village': 'Aldea soñada',
   'Change buddy': 'Cambiar compañero',
   Reflections: 'Reflexiones',
+  'Rotate by dragging': 'Arrastra para girar',
   'Zoom in': 'Acercar',
   'Zoom out': 'Alejar',
   'Show village': 'Ver aldea',

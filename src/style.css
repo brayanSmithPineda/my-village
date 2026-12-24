@@ -979,3 +979,6 @@ html:lang(es) .panel.focus .focus-seed strong {display:block;margin:0}
 @media (prefers-reduced-motion: no-preference) {
   .buddy-arrival .bond-portrait { animation: bond-hop .42s 3; }
 }
+
+.map-zoom [data-rotate][aria-pressed=true] {background:var(--accent);color:#182239}
+#scene canvas:active {cursor:grabbing !important}

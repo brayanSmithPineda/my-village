@@ -19,17 +19,24 @@ export class Outside {
     this.camera.position.set(10, 23, 32);
     this.controls = new OrbitControls(this.camera, engine.renderer.domElement);
     Object.assign(this.controls, {
-      enableDamping: true,
+      // Track the pointer directly so releasing a drag leaves the island where it was dropped.
+      enableDamping: false,
+      screenSpacePanning: true,
+      mouseButtons: { LEFT: T.MOUSE.PAN, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE },
+      touches: { ONE: T.TOUCH.PAN, TWO: T.TOUCH.DOLLY_PAN },
       enablePan: true,
-      minZoom: 0.65,
+      minZoom: 0.35,
       maxZoom: 6,
       minPolarAngle: 0.42,
       maxPolarAngle: 1.36,
     });
+    this.panDelta = new T.Vector3();
+    this.inverseRotation = new T.Quaternion();
     this.controls.target.set(0, 1.6, 0);
     this.controls.update();
     this.controls.addEventListener('change', () => {
       if (this.camera.zoom !== this.lastZoom) this.fit();
+      else this.limitPan();
     });
     this.ui = engine.overlay;
     this.previewLabel = document.createElement('output');
@@ -220,8 +227,27 @@ export class Outside {
     }
     this.fit();
   }
+  // Limit displacement along the screen axes, independent of rotation. At high
+  // zoom the player must still be able to reach the outermost plots.
+  limitPan() {
+    if (!this.viewport || this.shot || !this.engine.el.clientWidth) return;
+    const { camera, controls, viewport } = this;
+    const unit = (camera.right - camera.left) / camera.zoom / this.engine.el.clientWidth;
+    const x = Math.max(viewport.w * unit * 0.47, 10);
+    const y = Math.max(viewport.h * unit * 0.47, 10);
+    const d = this.panDelta.set(0, 1.05, 0).sub(controls.target);
+    d.applyQuaternion(this.inverseRotation.copy(camera.quaternion).invert());
+    d.x -= T.MathUtils.clamp(d.x, -x, x);
+    d.y -= T.MathUtils.clamp(d.y, -y, y);
+    // Keep the pivot near the island even after rotating a panned view.
+    d.applyQuaternion(camera.quaternion);
+    camera.position.add(d);
+    controls.target.add(d);
+  }
+
   zoom(factor) {
-    this.camera.zoom = T.MathUtils.clamp(this.camera.zoom * factor, 0.65, 6);
+    this.finishShot();
+    this.camera.zoom = T.MathUtils.clamp(this.camera.zoom * factor, this.controls.minZoom, this.controls.maxZoom);
     this.fit();
     this.camera.updateProjectionMatrix();
   }
@@ -261,7 +287,7 @@ export class Outside {
     const unit = Math.max(span / (w - left), (span * (this.movie ? 1 : 0.655)) / (bottom - top));
     const cx = (w + left) / 2,
       cy = (bottom + top) / 2;
-    // Orthographic zoom must stay centred in the free space above/beside the HUD.
+    // Frame the free space above/beside the HUD without resetting the pan target.
     this.lastZoom = this.camera.zoom;
     const dx = (w / 2 - cx) / this.lastZoom,
       dy = (cy - h / 2) / this.lastZoom;
@@ -271,6 +297,7 @@ export class Outside {
       top: (dy + h / 2) * unit,
       bottom: (dy - h / 2) * unit,
     });
+    this.limitPan();
     this.camera.updateProjectionMatrix();
   }
 
