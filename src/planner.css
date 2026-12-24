@@ -223,3 +223,67 @@
     width: 34px;
   }
 }
+
+.task-timing,
+.time-steps,
+.time-stats {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+.task-timing button,
+.time-steps button,
+.time-stats > div {
+  flex: 1;
+  border-radius: 12px;
+  background: #283d5d;
+  color: #deedff;
+  padding: 10px 4px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.task-timing [data-act='finish-early'] {
+  background: #8ce5c7;
+  color: #103931;
+}
+.time-edit p {
+  overflow-wrap: anywhere;
+}
+.time-stats > div {
+  text-align: center;
+  padding: 14px 4px;
+}
+.time-stats small {
+  color: #c7d4eb;
+  display: block;
+}
+.time-stats strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.time-edit label {
+  color: #c7d4eb;
+  font-size: 14px;
+}
+.time-edit label input {
+  display: block;
+  font-size: 16px;
+  margin-top: 6px;
+}
+.time-edit .err:empty {
+  display: none;
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  #hud .panel.focus:has(.task-timing) {
+    max-height: 62%;
+  }
+  .panel.focus .task-timing {
+    grid-row: 4;
+    margin: 0;
+  }
+}
+
+#modals:has([data-task-timer]) + #toast {
+  visibility: hidden;
+}

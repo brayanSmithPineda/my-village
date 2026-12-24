@@ -1,3 +1,4 @@
+import { adjustTask, taskTimerDialog, worked } from './taskTimer';
 import { finishTask, type Task } from './tasks';
 import { campfire, showHabits } from './planner';
 import { completeAlerts, trackAlerts, unlockAlerts } from './alerts';
@@ -235,10 +236,35 @@ function plan(done?: string) {
 
 const secondsLeft = () => (state.focus ? state.focus.minutes * 60 - (state.focus.offset ?? 0) - elapsed(state.focus) : 0);
 
-function finishFocus(pause = false) {
+function taskTimer(finish: boolean) {
+  const f = state.focus;
+  const item = state.tasks?.find((x) => x.id === f?.taskId && !x.done);
+  if (!f || !item) return;
+  taskTimerDialog(document.getElementById('modals')!, f, finish, item.goal === f.goal, (total) => {
+    if (state.focus !== f) return true;
+    if (secondsLeft() <= 0) {
+      finishFocus();
+      return true;
+    }
+    if (finish) {
+      if (!worked(f)) return false;
+      finishFocus(false, true);
+    } else {
+      if (!total || !adjustTask(state, total)) return false;
+      trackAlerts(state.focus, secondsLeft());
+      if (town?.presence && town.id === f.socialOwner && !town.partner) beginSocial(state.focus!);
+      persist();
+      refresh();
+    }
+    return true;
+  });
+}
+
+function finishFocus(pause = false, early = false) {
   const f = state.focus;
   if (!f) return;
   const now = Date.now();
+  document.querySelector('[data-task-timer]')?.remove();
   const built = advance(state, now);
   const session = recordFocus(state, now, pause);
   creditSocial(state, f, elapsed(f, now), !!session?.done);
@@ -246,7 +272,10 @@ function finishFocus(pause = false) {
   const goal = state.districts.find((d) => d.id === f.goal);
   const task = state.tasks?.find((x) => x.id === f.taskId);
   const deadline = f.start + (f.minutes * 60 - (f.offset ?? 0)) * 1000;
-  const night = task && session?.done && finishTask(state, task.id, dateKey(new Date(deadline)), true);
+  const earlyTask = early && task && session && !session.done;
+  if (earlyTask && session) session.finishedTask = true;
+  const night =
+    task && (session?.done || earlyTask) && finishTask(state, task.id, dateKey(new Date(earlyTask ? now : deadline)), true);
   if (session?.done && goal) {
     const day = session.day;
     const today = state.checkins[day] ?? [];
@@ -262,6 +291,9 @@ function finishFocus(pause = false) {
       toast(
         `${state.pet?.name ?? 'Buddy'} · ${minutes} min together · +${bonus} 🪙 · ${session.trip !== undefined ? trips[session.trip].title : 'Goal complete'}`,
       );
+  } else if (earlyTask) {
+    celebrate++;
+    toast('Task complete! +2 🪙 · +1 ♥ · +1 🌱');
   } else {
     if (built.length) buildToast(built);
     if (session && !pause) recap = session.goal;
@@ -611,6 +643,7 @@ function refresh() {
       editPet: adopt,
       plan,
       work: workTask,
+      taskTimer,
       endFocus: finishFocus,
       resume: (id) => startFocus(id, pausedFor(state, id)?.pausedMinutes ?? 0, '', true),
       dismissRecap: () => {

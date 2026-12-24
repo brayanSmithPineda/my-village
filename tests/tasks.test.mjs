@@ -87,3 +87,19 @@ test('unlinked task focus grows the village without advancing a weekly habit tar
   assert.equal(dailyFocus(s, goal).size, 0);
   assert.equal([...dailyFocus(s).values()][0], 60);
 });
+
+test('resizing a resumed task keeps checkpoints and cannot revive an expired session', async () => {
+  const { adjustTask, worked } = await vite.ssrLoadModule('/src/taskTimer.ts');
+  const s = defaultState();
+  const start = Date.now();
+  s.tasks = [row('job', { minutes: 60 })];
+  s.focus = { start, offset: 600, credited: 1700, minutes: 60, taskId: 'job', goal: s.districts[0].id };
+  const now = start + 1800000;
+  for (const bad of [0, 40, 181, 45.5, NaN]) assert.equal(adjustTask(s, bad, now), false);
+  assert.equal(s.tasks[0].minutes, 60);
+  assert.equal(adjustTask(s, 75, now), true);
+  assert.equal(s.tasks[0].minutes, 75);
+  assert.equal(worked(s.focus, now), 2400);
+  assert.equal(s.focus.credited, 1700);
+  assert.equal(adjustTask(s, 90, start + 3900000), false);
+});

@@ -33,10 +33,20 @@ export function planner(s: State) {
   function row(x: Task) {
     const habit = s.districts.find((d) => d.id === x.goal);
     const saved = paused(s, x.id);
+    const actual =
+      x.done && x.minutes
+        ? s.sessions.find((session) => session.taskId === x.id && (session.done || session.finishedTask))
+        : undefined;
     const info = [
       x.done && x.done !== today ? when(x.done) : x.due !== today && !x.done ? when(x.due) : '',
       habit ? habit.emoji + ' ' + goalText(habit.name) : '',
-      saved ? t('Paused') + ' · ' + duration(x.minutes! * 60 - secondsOf(saved)) : x.minutes ? x.minutes + ' min' : '',
+      actual
+        ? duration(secondsOf(actual))
+        : saved
+          ? t('Paused') + ' · ' + duration(x.minutes! * 60 - secondsOf(saved))
+          : x.minutes
+            ? x.minutes + ' min'
+            : '',
     ].filter(Boolean);
     const act = x.done ? 'done' : x.due !== today ? 'move' : x.minutes ? 'work' : 'check';
     return `<div class="todo-row" data-item="${esc(x.id)}">

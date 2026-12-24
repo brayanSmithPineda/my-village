@@ -40,6 +40,7 @@ export type HudActions = {
   companionTab(tab: string): void;
   editPet(): void;
   endFocus(pause?: boolean): void;
+  taskTimer(finish: boolean): void;
   resume(id: string): void;
   dismissRecap(): void;
   build(action: string, arg: string): void;
@@ -137,7 +138,8 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
       <div class="timer" id="focus-time">${clock(f.left)}</div>
       <div class="focus-bar"><i id="focus-bar" style="width:${pct}%"></i></div>
       <p class="say">${pet ? `${esc(pet.name)} is ${esc(f.verb)} with you.` : 'You got this.'} ${esc(s.focus?.task || f.goal.daily || '')}</p>
-      <p class="muted small">${pal ? (next ? next[0] + ' Shared ' + next[1] + ' · ' + Math.floor(pal.seconds / 60) + ' / ' + next[2] + ' min saved' : '🏰 Shared square complete') : 'Pause to come back later. Ending saves your progress without completing the goal.'}</p>
+      ${s.focus?.taskId ? '<div class="task-timing"><button data-act="adjust">Adjust time</button><button data-act="finish-early">Finish early</button></div>' : ''}
+      <p class="muted small">${s.focus?.taskId ? 'End session saves your time and leaves the task open.' : pal ? (next ? next[0] + ' Shared ' + next[1] + ' · ' + Math.floor(pal.seconds / 60) + ' / ' + next[2] + ' min saved' : '🏰 Shared square complete') : 'Pause to come back later. Ending saves your progress without completing the goal.'}</p>
       <div class="actions"><button class="pause-btn" data-act="pausefocus">Ⅱ Pause</button><button class="ghost" data-act="endfocus">End session</button></div>
     </div>`;
   } else if (v)
@@ -335,6 +337,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
     else if (el.dataset.bond) a.companionTab(el.dataset.bond);
     else if (act === 'pet') a.petTap();
     else if (act === 'editpet') a.editPet();
+    else if (act === 'adjust' || act === 'finish-early') a.taskTimer(act === 'finish-early');
     else if (act === 'pausefocus') a.endFocus(true);
     else if (act === 'dismissrecap') a.dismissRecap();
     else if (el.dataset.job) {

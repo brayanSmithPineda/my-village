@@ -1,5 +1,5 @@
 import { rewardPet, type Town } from './community';
-import { localize, language } from './i18n';
+import { localize, language, t } from './i18n';
 import { weekStats } from './schedule';
 import { timeline } from './memories';
 import { historyOf } from './house/growth';
@@ -135,7 +135,8 @@ function album(s: State) {
         trip.place,
         `${x.minutes} min · ${x.task || x.goalName || 'Focus'} · ${trip.story}`,
       );
-    if (!trip && x.task) add(x.day, pet, '#c9ece5', '🌱', x.task, x.minutes + ' min · ' + (x.goalName ?? 'Focus'));
+    if (!trip && x.task)
+      add(x.day, pet, '#c9ece5', '🌱', x.task, duration(x.seconds ?? x.minutes * 60) + ' · ' + (x.goalName ?? 'Focus'));
     const previous = seconds;
     seconds += x.seconds ?? x.minutes * 60;
     if (Math.floor(seconds / 3600) > Math.floor(previous / 3600)) {
@@ -189,7 +190,13 @@ function focusHistory(s: State) {
         entries: [],
       };
       goal.total += time;
-      const state = x.done ? 'Finished' : x.pausedMinutes ? 'Paused' : 'Ended early';
+      const state = x.finishedTask
+        ? t('Task finished early')
+        : x.done
+          ? 'Finished'
+          : x.pausedMinutes
+            ? 'Paused'
+            : 'Ended early';
       goal.entries.push(`<li>${x.task ? esc(x.task) + ' · ' : ''}${duration(time)} · ${state}</li>`);
       groups.set(x.goal, goal);
     }

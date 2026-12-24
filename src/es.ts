@@ -1,4 +1,22 @@
 export const es: Record<string, string> = {
+  'End session saves your time and leaves the task open.': 'Finalizar sesión guarda el tiempo y deja la tarea pendiente.',
+  'Task finished early': 'Tarea completada antes',
+  'Choose more time than you’ve worked or use Finish early.': 'Elige un tiempo mayor al trabajado o usa Terminar antes.',
+  'Keep going': 'Seguir trabajando',
+  'Save time': 'Guardar tiempo',
+  'Finish task': 'Completar tarea',
+  'Set the full session length, including time already worked. Up to 180 minutes.':
+    'Elige la duración total, incluido el tiempo trabajado. Máximo 180 minutos.',
+  'Total minutes': 'Minutos en total',
+  'Your linked habit stays unchanged until you finish a timer.':
+    'El hábito vinculado solo se completa al terminar el temporizador.',
+  'Check off this task and save only the time you worked.': 'Completa esta tarea y guarda solo el tiempo trabajado.',
+  'Time left': 'Tiempo restante',
+  Planned: 'Planificado',
+  'Time worked': 'Tiempo trabajado',
+  'Finish early?': '¿Terminar antes?',
+  'Adjust time': 'Ajustar tiempo',
+  'Finish early': 'Terminar antes',
   'Ready to plan your unfinished tasks?': '¿Organizamos tus tareas pendientes?',
   'Earlier completions': 'Tareas anteriores',
   'Completed tasks': 'Tareas completadas',
