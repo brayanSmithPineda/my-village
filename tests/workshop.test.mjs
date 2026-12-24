@@ -244,3 +244,24 @@ test('ending a resumed timer saves one incomplete session without a reward', asy
   assert.equal(resumeFocus(s, goal), false);
   assert.equal(coins(s), 50);
 });
+
+test('additional village areas keep the original plots and home upgrade totals', async () => {
+  const { areaFirst, assignThemes } = await vite.ssrLoadModule('/src/house/themes.ts');
+  const { buildTotal } = await vite.ssrLoadModule('/src/village.ts');
+  const s = defaultState();
+  const original = assignThemes(s.districts);
+  const first = s.districts[0];
+  s.districts.push(...Array.from({length:7}, (_, i) => ({ ...first, id: 'extra-' + i })));
+  const themes = assignThemes(s.districts);
+  assert.deepEqual(themes.slice(0, 6), original);
+  assert.equal(themes.length, 13);
+  assert.equal(new Set(themes.slice(6, 12)).size, 6);
+  begin(s, 12);
+  const all = plots(s);
+  all[0].completed = { desk: 2 };
+  all[6].completed = { studyDesk: 1 };
+  const visible = areaFirst(all, 2);
+  assert.ok(visible[0].active);
+  assert.equal(buildTotal(visible), 3);
+  assert.equal(all[0].active, false);
+});

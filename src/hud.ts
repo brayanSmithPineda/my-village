@@ -5,6 +5,7 @@ import { town, partner, squares } from './community';
 import { shareGame } from './shareGame';
 import { alertSheet } from './alerts';
 import { soundSheet } from './sound';
+import { MAX_ROOMS } from './house/themes';
 import { project, projectCard } from './workshop';
 import { status } from './schedule';
 import { prompts } from './onboarding';
@@ -18,6 +19,7 @@ import { dateKey, daysUntil, esc, type District, type State } from './store';
 import type { GiftBox } from './supa';
 
 export type HudActions = {
+  switchArea(page: number): void;
   plan(done?: string): void;
   work(item: Task): void;
   toggleSlip(id: string): void;
@@ -44,6 +46,8 @@ export type HudActions = {
 };
 
 export type HudView = {
+  area: number;
+  areas: number;
   preview: boolean;
   smog: number;
   collapsed: boolean;
@@ -86,6 +90,14 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
   const nGifts = view.boxes.length + view.letters;
   const v = view.visiting;
 
+  const areaPicker =
+    view.areas > 1
+      ? `<div class="area-picker">
+    <button data-area="${(view.area + view.areas - 1) % view.areas}" aria-label="Previous area">‹</button>
+    <span><span>Village area</span> ${view.area + 1} / ${view.areas}</span>
+    <button data-area="${(view.area + 1) % view.areas}" aria-label="Next area">›</button>
+  </div>`
+      : '';
   const pet = view.pet;
   const friendship = bond(s);
   const progressLine = (d: District) => {
@@ -103,7 +115,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
       line = progressLine(d);
     return `<div class="goal-row">
     <span class="goal-status" role="img" aria-label="${checked ? 'Completed today' : 'Not completed today'}">${checked ? '✓' : esc(d.emoji)}</span>
-    <button class="goal-text" data-edit="${esc(d.id)}" aria-label="Edit ${esc(d.name)}"><b>${esc(d.name)} ✎</b><small>${esc(d.daily)}</small><small>${label}</small>${line ? `<small class="goal-time">${esc(line)}</small>` : ''}</button>
+    <button class="goal-text" data-edit="${esc(d.id)}" aria-label="Edit ${esc(d.name)}"><b>${esc(d.name)} ✎</b><small>${esc(d.daily)}</small><small><span>${label}</span>${s.districts.length > MAX_ROOMS ? ` · <span>Area</span> ${1 + Math.floor(s.districts.indexOf(d) / MAX_ROOMS)}` : ''}</small>${line ? `<small class="goal-time">${esc(line)}</small>` : ''}</button>
     ${
       paused?.pausedMinutes
         ? `<button class="resume-btn" data-resume="${esc(d.id)}">Resume<small>${clock(paused.pausedMinutes * 60 - secondsOf(paused))} left</small></button>`
@@ -131,7 +143,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
   } else if (v)
     panel = `
     <div class="panel preview">
-      <p class="kicker">Visiting</p>
+      ${areaPicker}<p class="kicker">Visiting</p>
       <h3>${esc(v.name)}'s village</h3>
       <p class="muted">${v.items} landmarks built. ${v.stops.length ? `Stopping: ${v.stops.map(esc).join(', ')}.` : ''}</p>
       <button class="ghost" data-act="friends">Help & friends</button>
@@ -179,13 +191,13 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
       : '';
     panel = `<div class="panel dock collapsed">
     ${(localStorage.getItem('city2027:friend') || localStorage.getItem('city2027:join') ? '<button class="buddy-note" data-act="focus-invite"><b>Invitation saved</b> · Open Friends →</button>' : '') || summary || invite || carry || (pet ? `<button class="buddy-note" data-act="pet"><b>${esc(pet.name)}</b> ${esc(pet.line)}</button>` : '')}
-    <div class="today-row"><button data-act="collapse"><b>Today · <span class="count">${progress}</span></b><progress max="${(tasks ? taskTotal : due.length) || 1}" value="${tasks ? list.done.length : count}"></progress></button>
+    ${areaPicker}<div class="today-row"><button data-act="collapse"><b>Today · <span class="count">${progress}</span></b><progress max="${(tasks ? taskTotal : due.length) || 1}" value="${tasks ? list.done.length : count}"></progress></button>
     <button class="primary" data-start>▶ Focus</button></div>
     <nav><button data-act="village" aria-current="page"><i>⌂</i>Village</button><button data-act="collapse"><i>✓</i>Today</button><button data-act="friends" data-unread="${!!town?.unread}"><i><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M2 19v-2a7 5 0 0 1 14 0v2M16 4a3 3 0 0 1 0 6M18 13q4 1 4 6"/></svg></i>Friends</button><button data-bond="Album"><i>▧</i>Memories</button></nav></div>`;
   } else
     panel = `
     <div class="panel goals-sheet">
-      <div class="route-head"><button class="grab back-btn" data-act="collapse">← Back to menu</button></div>
+      <div class="route-head"><button class="grab back-btn" data-act="collapse">← Back to menu</button><button class="primary add-goal" data-act="edit">＋ <span>Add goal</span></button></div>
       <div class="panel-head"><div><p class="kicker">${esc(nice)}</p><h3>Today</h3></div><span class="count">${progress}</span></div>
       ${plannerHead(s)}
       ${
@@ -203,8 +215,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
               .join('')}</details>`
           : ''
       }
-      ${rows.length < 6 ? '<button class="ghost wide" data-act="edit">+ Add goal</button>' : ''}
-      ${s.archived?.length ? `<details><summary>Archived · ${s.archived.length}</summary>${rows.length === 6 ? '<p class="muted small">Archive another goal to free a plot.</p>' : ''}${s.archived.map((d) => `<button class="ghost wide" data-restore="${esc(d.id)}" ${rows.length >= 6 ? 'disabled' : ''}>Restore ${esc(d.name)}</button>`).join('')}</details>` : ''}
+      ${s.archived?.length ? `<details><summary>Archived · ${s.archived.length}</summary>${s.archived.map((d) => `<button class="ghost wide" data-restore="${esc(d.id)}">Restore ${esc(d.name)}</button>`).join('')}</details>` : ''}
       ${prompt >= 0 && (s.reflectionSeen ?? 0) <= prompt ? `<button class="buddy-note" data-reflect="${prompt}">Optional · ${prompts[prompt]}</button>` : ''}
       ${
         s.stops.length
@@ -297,6 +308,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
     if (!el) return;
     el.closest<HTMLElement>('[popover]')?.hidePopover();
     const { check, slip, act, modal, b, arg } = el.dataset;
+    if (el.dataset.area !== undefined) return a.switchArea(Number(el.dataset.area));
     if (el.hasAttribute('data-start')) {
       modals.innerHTML = `<div class="modal"><section class="sheet focus-choice"><button class="close" aria-label="Close">✕</button><p class="kicker">Focus</p><h3>Which goal?</h3>
       ${[...due, ...rows.filter((x) => !x.due)].map(({ d, checked, label }) => `<button data-pick="${esc(d.id)}"><b>${esc(d.emoji)} ${esc(d.name)}</b><small>${pausedFor(s, d.id) ? 'Ⅱ Paused · ' : checked ? '✓ Today · ' : ''}${label}</small></button>`).join('')}</section></div>`;

@@ -177,3 +177,49 @@
     animation: bond-hop 0.45s 3;
   }
 }
+
+.goals-sheet .route-head {
+  gap: 6px;
+}
+.goals-sheet .add-goal {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 9px 13px;
+  white-space: nowrap;
+}
+.area-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: #0e1b32;
+  border-radius: 12px;
+  margin: 0 0 8px;
+  color: #dbe8ff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.area-picker button {
+  color: var(--accent);
+  background: #ffffff0c;
+  width: 44px;
+  min-height: 40px;
+  font-size: 25px;
+  border-radius: 12px;
+}
+@media (max-width: 365px) {
+  .goals-sheet .route-head button {
+    font-size: 12px;
+    padding: 8px;
+    white-space: normal;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .area-picker {
+    margin: 0;
+    font-size: 11px;
+  }
+  .area-picker button {
+    width: 34px;
+  }
+}

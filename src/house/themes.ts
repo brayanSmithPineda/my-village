@@ -43,9 +43,22 @@ export const THEMES: Record<ThemeId, { match: RegExp; emoji: string[] }> = {
 };
 const ORDER: ThemeId[] = ['code', 'english', 'math', 'creator', 'health', 'money'];
 
-/** One theme per district (first MAX_ROOMS districts), each theme used once. */
+// Put the visible area first. Keep every other plot in the totals for home upgrades.
+export function areaFirst<T>(plots: T[], area: number): T[] {
+  const offset = area * MAX_ROOMS;
+  return offset ? [...plots.slice(offset), ...plots.slice(0, offset)] : plots;
+}
+
+/** Each area has its own set of six plot themes. */
 export function assignThemes(districts: Pick<District, 'name' | 'emoji'>[]): ThemeId[] {
-  const list = districts.slice(0, MAX_ROOMS);
+  const result: ThemeId[] = [];
+  for (let i = 0; i < districts.length; i += MAX_ROOMS) {
+    result.push(...areaThemes(districts.slice(i, i + MAX_ROOMS)));
+  }
+  return result;
+}
+
+function areaThemes(list: Pick<District, 'name' | 'emoji'>[]): ThemeId[] {
   const out: (ThemeId | null)[] = list.map(() => null);
   const used = new Set<ThemeId>();
   list.forEach((d, i) => {

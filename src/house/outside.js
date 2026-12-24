@@ -129,7 +129,7 @@ export class Outside {
       v.snow,
       v.rain,
       v.showcase,
-      v.rooms.map((r) => [r.name, r.theme, r.lit, r.checkins]),
+      v.rooms.map((r) => [r.id, r.emoji, r.name, r.theme, r.lit, r.checkins]),
       v.placed.filter((p) => p.zone === 'yard'),
       v.pet?.species,
       v.pet?.color,
@@ -213,7 +213,7 @@ export class Outside {
     const preview = g.plots[idx]?.userData.preview;
     this.previewLabel.hidden = !preview;
     this.previewLabel.textContent = uiText(preview ? 'Preview · ' + landmarks[preview][1] : '');
-    const targetKey = idx + ':' + !!g.work + ':' + (preview || '');
+    const targetKey = v.rooms[0]?.id + ':' + idx + ':' + !!g.work + ':' + (preview || '');
     if (this.targetKey !== targetKey) {
       this.targetKey = targetKey;
       this.center(idx < 0 ? null : idx);

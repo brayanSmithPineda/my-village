@@ -1,5 +1,5 @@
 import { finishTask, type Task } from './tasks';
-import { campfire } from './planner';
+import { campfire, showHabits } from './planner';
 import { completeAlerts, trackAlerts, unlockAlerts } from './alerts';
 import { localize, uiText } from './i18n';
 import { town, connect, clearTown, partner, poll, rewardPet, beginSocial, creditSocial, type Neighbor } from './community';
@@ -13,7 +13,7 @@ import { grantFurniture, growthOf, historyOf } from './house/growth';
 import './style.css';
 import { Village } from './house/village';
 import { House2D } from './house/house2d';
-import { assignThemes, MAX_ROOMS, type HouseRenderer, type HouseView } from './house/themes';
+import { areaFirst, assignThemes, MAX_ROOMS, type HouseRenderer, type HouseView } from './house/themes';
 import { type TimerDraft, type BuildUI } from './build';
 import { ITEM } from './catalog';
 import { preserveBonuses, checkinReward, coins, focusBonus, messKeys } from './economy';
@@ -31,6 +31,24 @@ const state = load();
 let city: HouseRenderer | null = null;
 let preview = false;
 let collapsed = true;
+let area = Math.floor(Number(localStorage.getItem('city2027:area')) || 0);
+let visitArea = 0;
+function selectArea(next: number) {
+  area = Math.max(0, Math.min(Math.floor(next), Math.floor((state.districts.length - 1) / MAX_ROOMS)));
+  localStorage.setItem('city2027:area', String(area));
+}
+function revealHabit(index: number) {
+  showHabits();
+  selectArea(index / MAX_ROOMS);
+  persist();
+  refresh();
+  const id = state.districts[index].id;
+  const row = document.querySelector<HTMLElement>(`[data-edit="${CSS.escape(id)}"]`);
+  const group = row?.closest('details');
+  if (group) group.open = true;
+  row?.scrollIntoView({ block: 'nearest' });
+  row?.focus({ preventScroll: true });
+}
 let visiting: api.Friend | null = null;
 let boxes: api.GiftBox[] = [];
 let syncedLetters = 0;
@@ -331,6 +349,7 @@ function friends(friendId?: string, syncOnly = false) {
       refresh();
     },
     visit: (f) => {
+      visitArea = 0;
       visiting = f;
       preview = false;
       ui = null;
@@ -383,6 +402,10 @@ function refresh() {
   const smog = preview ? 0 : smogLevel(state, now);
   const m = mood(state, now);
   const focusIdx = state.focus ? state.districts.findIndex((d) => d.id === state.focus!.goal) : -1;
+  const target = ui?.tab === 'plans' ? +ui.zone : focusIdx;
+  if (target >= 0 && Math.floor(target / MAX_ROOMS) !== area) selectArea(target / MAX_ROOMS);
+  if (area * MAX_ROOMS >= state.districts.length || area < 0) selectArea(area);
+  const offset = area * MAX_ROOMS;
   const friendship = bond(state);
   const petView = state.pet
     ? {
@@ -393,13 +416,13 @@ function refresh() {
         size: friendship.size,
         outfit: friendship.outfit,
         moodEmoji: MOOD[m].emoji,
-        focusZone: focusIdx >= 0 && focusIdx < MAX_ROOMS ? String(focusIdx) : null,
+        focusZone: focusIdx >= 0 ? String(focusIdx - offset) : null,
         celebrate,
       }
     : null;
   const mine: HouseView = {
     ...houseView(
-      state.districts,
+      state.districts.slice(offset, offset + MAX_ROOMS),
       floorsByDistrict(state),
       lit,
       boxes.length + syncedLetters,
@@ -422,7 +445,9 @@ function refresh() {
   mine.finishes = state.finishes;
   mine.plots = plots(state, ui?.tab === 'plans' ? ui.zone : undefined, preview);
   if (ui?.tab === 'plans' && mine.plots[+ui.zone]) mine.plots[+ui.zone].project = ui.choice;
-  mine.openPlot = (i) => {
+  mine.plots = areaFirst(mine.plots, area);
+  mine.openPlot = (slot) => {
+    const i = offset + slot;
     if (ui || state.focus || preview || visiting || !state.districts[i]) return;
     openGoal(state.districts[i].id);
   };
@@ -431,7 +456,7 @@ function refresh() {
   const history = historyOf(state.checkins);
   Object.assign(mine, {
     home: state.home ?? 'cabin',
-    history: timeline(state, history),
+    history: timeline(state, history).map((frame) => ({ ...frame, plots: areaFirst(frame.plots, area) })),
     achievements: state.achievements,
     personality: friendship.personality,
     latest: state.builds?.at(-1),
@@ -447,7 +472,7 @@ function refresh() {
   const theirs = vc
     ? {
         ...houseView(
-          vc.districts as District[],
+          vc.districts.slice(visitArea * MAX_ROOMS, (visitArea + 1) * MAX_ROOMS) as District[],
           vc.floors,
           vc.day === dateKey() ? (vc.lit ?? []) : [],
           0,
@@ -458,7 +483,7 @@ function refresh() {
           false,
         ),
         visiting: true,
-        plots: vc.village?.map((completed) => ({ completed })),
+        plots: areaFirst(vc.village ?? [], visitArea).map((completed) => ({ completed })),
         finishes: vc.finishes,
         garden: vc.garden,
         home: vc.home,
@@ -473,6 +498,8 @@ function refresh() {
     state,
     {
       preview,
+      area: vc ? visitArea : area,
+      areas: Math.ceil((vc?.districts.length ?? state.districts.length) / MAX_ROOMS),
       smog: vc ? vc.smog : smog,
       collapsed,
       recap,
@@ -507,6 +534,11 @@ function refresh() {
       letters: syncedLetters + (state.letter.trim() ? 1 : 0),
     },
     {
+      switchArea: (page) => {
+        if (vc) visitArea = page;
+        else selectArea(page);
+        refresh();
+      },
       toggleSlip,
       togglePreview: () => {
         preview = !preview;
@@ -514,15 +546,15 @@ function refresh() {
       },
       restoreGoal: (id) => {
         const d = state.archived?.find((d) => d.id === id);
-        if (!d || state.districts.length >= MAX_ROOMS) return;
+        if (!d) return;
         preserveBonuses(state);
         state.archived = state.archived?.filter((d) => d.id !== id);
         state.districts.push(d);
-        persist();
-        refresh();
+        revealHabit(state.districts.length - 1);
       },
       editGoals: (id) =>
         editGoal(document.getElementById('modals')!, state, id, () => {
+          if (!id) return revealHabit(state.districts.length - 1);
           persist();
           refresh();
         }),

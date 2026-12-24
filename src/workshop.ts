@@ -1,6 +1,6 @@
 import { landmarks, villageCounts, type DistrictView } from './village';
 
-import { assignThemes, type ThemeId } from './house/themes';
+import { assignThemes, MAX_ROOMS, type ThemeId } from './house/themes';
 import { dateKey, uid, type State } from './store';
 import { elapsed } from './together';
 import type { Pet } from './pet';
@@ -90,9 +90,10 @@ export type Keepsake = {
 };
 export function blueprints(s: State, index: number) {
   const d = s.districts[index];
+  const start = index - (index % MAX_ROOMS);
   const theme = /self[ -]?care|meditat|mindful|journal|wellness|relax|routine/i.test(d.name)
     ? 'care'
-    : (assignThemes(s.districts)[index] ?? 'english');
+    : (assignThemes(s.districts.slice(start, start + MAX_ROOMS))[index % MAX_ROOMS] ?? 'english');
   const items = plans[theme].slice();
   // Keep existing work accessible even if the goal is renamed.
   const work = s.workshop?.[d.id];

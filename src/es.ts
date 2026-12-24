@@ -218,6 +218,10 @@ export const es: Record<string, string> = {
   Sun: 'Dom',
   'Nothing scheduled today. Enjoy the break!': 'Hoy no hay metas pendientes. ¡Disfruta del descanso!',
   'Other goals': 'Otras metas',
+  'Village area': 'Zona de la aldea',
+  'Next area': 'Zona siguiente',
+  'Previous area': 'Zona anterior',
+  Area: 'Zona',
   'Add goal': 'Añadir meta',
   'Add a goal': 'Añadir una meta',
   'Edit goal': 'Editar meta',
@@ -231,8 +235,8 @@ export const es: Record<string, string> = {
   'Archive goal': 'Archivar meta',
   Archive: 'Archivar',
   Archived: 'Archivadas',
-  'Free this plot and hide its buildings. Restore it later from Goals with your progress intact.':
-    'Libera este terreno y oculta sus edificios. Puedes recuperar la meta y su progreso en Metas.',
+  'Free this plot and hide its buildings. Restore it later from Habits with your progress intact.':
+    'Libera este terreno y oculta sus edificios. Puedes recuperar la meta y su progreso en Hábitos.',
   'Choose at least one day.': 'Elige al menos un día.',
   'Minutes per week': 'Minutos por semana',
   'Weeks start on Monday.': 'La semana empieza el lunes.',

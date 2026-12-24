@@ -10,6 +10,9 @@ type Actions = {
   refresh(): void;
   work(item: Task): void;
 };
+export function showHabits() {
+  chosen = 'habits';
+}
 export function showTasks() {
   chosen = 'tasks';
 }

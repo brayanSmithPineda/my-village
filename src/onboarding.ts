@@ -5,7 +5,7 @@ import { openPetPicker } from './petpick';
 import { schedules, weekdays, type Schedule } from './schedule';
 
 function blank(i: number): District {
-  return { id: uid(), color: PALETTE[i], name: '', daily: '', emoji: '⭐', vision: '', midyear: '' };
+  return { id: uid(), color: PALETTE[i % PALETTE.length], name: '', daily: '', emoji: '⭐', vision: '', midyear: '' };
 }
 export function welcome(root: HTMLElement, s: State, done: () => void, onSync: () => void) {
   const options = s.districts.slice(0, 6);
@@ -29,7 +29,7 @@ export function welcome(root: HTMLElement, s: State, done: () => void, onSync: (
       const name = root.querySelector('input')!.value.trim();
       if (!name || selected.size >= 3) return;
       selected.add(options.length);
-      options.push({ ...blank(options.length % 6), name });
+      options.push({ ...blank(options.length), name });
       choose();
     };
     root.onclick = (e) => {
@@ -63,7 +63,6 @@ export function welcome(root: HTMLElement, s: State, done: () => void, onSync: (
 }
 export function editGoal(host: HTMLElement, s: State, id: string | undefined, save: () => void) {
   const existing = s.districts.find((x) => x.id === id);
-  if (!existing && s.districts.length >= 6) return;
   const d = existing ?? blank(s.districts.length),
     rule = d.schedule ?? { kind: 'daily' };
   const close = () => {
@@ -77,7 +76,7 @@ export function editGoal(host: HTMLElement, s: State, id: string | undefined, sa
    .map(([k, label]) => `<option value="${k}" ${rule.kind === k ? 'selected' : ''}>${label}</option>`)
    .join('')}</select></label>
  <div data-schedule></div><button class="primary wide">Save goal</button>
- ${existing && s.districts.length > 1 ? '<details><summary>Archive goal</summary><p class="muted small">Free this plot and hide its buildings. Restore it later from Goals with your progress intact.</p><button class="ghost wide" type="button" data-archive>Archive</button></details>' : ''}</form></div>`;
+ ${existing && s.districts.length > 1 ? '<details><summary>Archive goal</summary><p class="muted small">Free this plot and hide its buildings. Restore it later from Habits with your progress intact.</p><button class="ghost wide" type="button" data-archive>Archive</button></details>' : ''}</form></div>`;
   localize(host);
   host.onclick = (e) => {
     const target = e.target as Element;
