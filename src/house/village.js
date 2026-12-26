@@ -87,6 +87,9 @@ export class Village {
       last = ms;
     });
   }
+  shareWeek(since, stats, signal) {
+    return this.outside.shareWeek(since, stats, signal);
+  }
   sharePhoto() {
     return new Promise((resolve) => {
       this.outside.shareFrame = resolve;

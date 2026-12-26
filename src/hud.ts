@@ -31,6 +31,7 @@ export type HudActions = {
   openFriends(): void;
   refresh(): void;
   syncDevices(): void;
+  shareWeek(since: string, stats: string, signal: AbortSignal): Promise<File> | undefined;
   sharePhoto(): Promise<HTMLCanvasElement> | undefined;
   leaveVisit(): void;
   openBuild(): void;
@@ -328,7 +329,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
     else if (el.dataset.reflect) a.reflect(+el.dataset.reflect);
     else if (act === 'growth') document.querySelector<HTMLButtonElement>('[data-growth]')?.click();
     else if (act === 'village') document.querySelector<HTMLButtonElement>('[data-zoom=all]')?.click();
-    else if (act === 'share-game') shareGame(modals, a.sharePhoto, !!(s.sharedBuddy || s.social?.companion));
+    else if (act === 'share-game') shareGame(modals, a.sharePhoto, s, a.shareWeek);
     else if (act === 'alerts') alertSheet(modals);
     else if (act === 'sounds') soundSheet(modals);
     else if (b) a.build(b, arg ?? '');

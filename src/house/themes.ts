@@ -130,6 +130,7 @@ export type BuildView = { ghost: (Placed & { valid: boolean }) | null; selected:
 export type BuildTap = { uid: string } | { x: number; z: number };
 
 export interface HouseRenderer {
+  shareWeek?(since: string, stats: string, signal: AbortSignal): Promise<File>;
   sharePhoto?(): Promise<HTMLCanvasElement>;
   update(v: HouseView): void;
   setBuild(b: BuildView | null): void;

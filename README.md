@@ -14,6 +14,7 @@ Choose a buddy, set a goal, and start a focus timer. While you work, your buddy 
 
 - **Plan your day.** Open Today, type a task and press Enter. Tap its title to set a due date, priority, habit or timer. Quick tasks can be checked off by hand. For timed tasks, use **Adjust time** to change the total while you work. **Finish early** checks off the task and saves actual time. Linked habits still require a completed timer. Carry unfinished work forward or reschedule it.
 - **Focus at your pace.** Pause and resume a session, keep the minutes you earned, and finish the timer to complete your goal.
+- **Share your week.** After a focus session, open Share and choose Preview my week. Save a vertical video or use the device share sheet where available. The recap shows the last seven days of village growth, focus minutes and completed buildings. Task text stays private.
 - **Explore the village.** Drag with one finger or the left mouse button to move the island. Pinch or scroll to zoom. Toggle ↻ to rotate, or drag with the right mouse button. Tap ⌂ to reset the view.
 - **Build outdoors.** Pick a project for each goal. Earn coins for decorations and explore different weather, lighting, and art styles.
 - **Bring a buddy.** Share or copy a game link to unlock a second companion. A personal invitation through Friends connects two players, who can visit, focus together and earn rewards.

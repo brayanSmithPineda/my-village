@@ -446,7 +446,49 @@ export class Outside {
     this.frame(this.first);
     this.play();
   }
-  frame(i) {
+  // Reuse the history renderer, keeping the recorder local until the player chooses Share.
+  shareWeek(since, stats, signal) {
+    const history = this.view.history;
+    if (!history?.length || this.view.pet?.focusZone || !this.player.hidden) return Promise.reject();
+    this.finishShot();
+    const target = this.controls.target.clone(), position = this.camera.position.clone(), zoom = this.camera.zoom;
+    const first = history.filter((f) => f.day < since).length;
+    const steps = Math.max(1, history.length - first);
+    return new Promise((resolve, reject) => {
+      const story = { title: uiText('My week in My Village'), stats, ready: resolve, label: '' };
+      const cancel = () => this.pause();
+      const fail = () => {
+        if (this.week === story) cancel();
+        reject();
+      };
+      story.cleanup = (saved) => {
+        signal.removeEventListener('abort', cancel);
+        this.build(this.view);
+        this.controls.target.copy(target);
+        this.camera.position.copy(position);
+        this.camera.zoom = zoom;
+        this.controls.update();
+        if (!saved) reject();
+      };
+      this.week = story;
+      signal.addEventListener('abort', cancel, { once: true });
+      try {
+        this.movie = record(() => this.viewport, fail, story);
+        this.center(null);
+        let n = 0;
+        const next = () => {
+          try {
+            const i = Math.min(first + n, history.length);
+            story.label = n === steps ? uiText('Today') : n === 0 ? uiText('A week ago') : history[i - 1].day;
+            this.frame(i, true);
+            this.timer = n++ === steps ? setTimeout(() => this.pause(true), 2000) : setTimeout(next, 3500 / steps);
+          } catch { fail(); }
+        };
+        next();
+      } catch { fail(); }
+    });
+  }
+  frame(i, story = false) {
     const v = this.view;
     const f = v.history[i - 1] ?? { counts: {}, lit: [], level: 0, day: 'Move-in day' };
     this.range.value = i;
@@ -468,7 +510,7 @@ export class Outside {
       placed: last ? v.placed : [],
       rooms: v.rooms.map((r) => ({ ...r, checkins: f.counts[r.id] ?? 0, lit: f.lit.includes(r.id) })),
     });
-    if (last) {
+    if (last && !story) {
       clearInterval(this.timer);
       if (this.movie) this.timer = setTimeout(() => this.pause(true), 1000);
       else this.pause();
@@ -506,6 +548,9 @@ export class Outside {
     );
   }
   pause(download = false) {
+    const week = this.week;
+    this.week = null;
+    week?.cleanup(download);
     if (this.movie) {
       this.movie.stop(download);
       this.movie = null;

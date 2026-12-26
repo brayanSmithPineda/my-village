@@ -607,6 +607,7 @@ function refresh() {
         refresh();
       },
       openFriends: () => friends(visiting?.id),
+      shareWeek: (since, stats, signal) => city?.shareWeek?.(since, stats, signal),
       sharePhoto: () => city?.sharePhoto?.(),
       refresh,
       syncDevices: () => friends(undefined, true),
