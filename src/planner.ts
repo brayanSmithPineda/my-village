@@ -122,6 +122,7 @@ export function bindPlanner(root: HTMLElement, host: HTMLElement, s: State, a: A
     if (op === 'work' && x.minutes) a.work(x);
   };
   function editor(x: Task, existing: boolean) {
+    const goals = s.goals?.filter(g=>!g.archived) ?? [];
     const locked = paused(s, x.id);
     const today = dateKey();
     host.onclick = host.onsubmit = host.onchange = null;
@@ -133,6 +134,7 @@ export function bindPlanner(root: HTMLElement, host: HTMLElement, s: State, a: A
    <label>Focus minutes<input name="minutes" type="number" min="1" max="180" inputmode="numeric" placeholder="Optional · 1–180" value="${x.minutes ?? ''}" ${locked ? 'disabled' : ''}></label>
    <p class="muted small"></p>
    <label class="star-task"><input type="checkbox" name="priority" ${x.priority ? 'checked' : ''}>⭐ <span>High priority</span></label>
+   ${goals.length?`<details><summary>Link to goals</summary><p class="muted small">Linked habits already count automatically.</p>${goals.map(g=>`<label class="star-task"><input type="checkbox" name="longGoal" value="${esc(g.id)}" ${g.tasks.includes(x.id)?'checked':''}><span translate="no">${esc(g.title)}</span></label>`).join('')}</details>`:''}
    <div class="actions">${existing ? '<button type="button" class="ghost" data-delete>Delete task</button>' : ''}<button class="primary">Save</button></div></form></div>`;
     const modal = host.firstElementChild as HTMLElement;
     const edit = modal.querySelector('form')!;
@@ -177,6 +179,11 @@ export function bindPlanner(root: HTMLElement, host: HTMLElement, s: State, a: A
         priority: field('priority').checked,
       };
       close();
+      const links = new FormData(edit).getAll('longGoal');
+      for(const g of goals){
+        g.tasks = g.tasks.filter(id=>id!==x.id);
+        if(links.includes(g.id))g.tasks.push(x.id);
+      }
       save(task);
     };
     if (!existing) field('title').focus();

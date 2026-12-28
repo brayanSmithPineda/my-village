@@ -11,8 +11,8 @@ export function welcome(root: HTMLElement, s: State, done: () => void, onSync: (
   const options = s.districts.slice(0, 6);
   const selected = new Set<number>();
   function choose() {
-    root.innerHTML = `<main class="ob"><section class="ob-inner"><p class="kicker">Your first plots</p><h1>What would you like to work on?</h1><p class="hint">Pick 1–3 goals. ${esc(s.pet!.name)} builds while you focus. You can change these later.</p><div class="choices">${options.map((d, i) => `<button data-choice="${i}" aria-pressed="${selected.has(i)}">${esc(d.emoji)} ${esc(d.name)}</button>`).join('')}</div>
- <form class="custom-goal"><input name="custom" placeholder="Or write your own goal" aria-label="Custom goal" maxlength="40" required><button class="ghost">Add</button></form>
+    root.innerHTML = `<main class="ob"><section class="ob-inner"><p class="kicker">Your first plots</p><h1>What would you like to work on?</h1><p class="hint">Pick 1–3 habits. ${esc(s.pet!.name)} builds while you focus. You can change these later.</p><div class="choices">${options.map((d, i) => `<button data-choice="${i}" aria-pressed="${selected.has(i)}">${esc(d.emoji)} ${esc(d.name)}</button>`).join('')}</div>
+ <form class="custom-goal"><input name="custom" placeholder="Or write your own habit" aria-label="Custom habit" maxlength="40" required><button class="ghost">Add</button></form>
  <div class="nav"><button class="ghost" data-back>Buddy</button><button class="primary" data-enter ${selected.size ? '' : 'disabled'}>Enter village</button></div></section></main>`;
     localize(root);
     const update = () => {
@@ -69,14 +69,14 @@ export function editGoal(host: HTMLElement, s: State, id: string | undefined, sa
     host.replaceChildren();
     host.onclick = null;
   };
-  host.innerHTML = `<div class="modal"><form class="sheet achievement"><button type="button" class="close" aria-label="Cancel">✕</button><h3>${existing ? 'Edit goal' : 'Add a goal'}</h3>
- <div class="goal-fields"><label>Icon<input name="emoji" maxlength="8" value="${esc(d.emoji)}"></label><label>Goal<input required name="name" maxlength="60" pattern=".*\\S.*" value="${esc(goalText(d.name))}" placeholder="Reading"></label></div>
+  host.innerHTML = `<div class="modal"><form class="sheet achievement"><button type="button" class="close" aria-label="Cancel">✕</button><h3>${existing ? 'Edit habit' : 'Add habit'}</h3>
+ <div class="goal-fields"><label>Icon<input name="emoji" maxlength="8" value="${esc(d.emoji)}"></label><label>Habit<input required name="name" maxlength="60" pattern=".*\\S.*" value="${esc(goalText(d.name))}" placeholder="Reading"></label></div>
  <label>Small action<input name="daily" maxlength="120" value="${esc(goalText(d.daily))}" placeholder="Read five pages"></label>
  <label>Schedule<select name="kind">${Object.entries(schedules)
    .map(([k, label]) => `<option value="${k}" ${rule.kind === k ? 'selected' : ''}>${label}</option>`)
    .join('')}</select></label>
- <div data-schedule></div><button class="primary wide">Save goal</button>
- ${existing && s.districts.length > 1 ? '<details><summary>Archive goal</summary><p class="muted small">Free this plot and hide its buildings. Restore it later from Habits with your progress intact.</p><button class="ghost wide" type="button" data-archive>Archive</button></details>' : ''}</form></div>`;
+ <div data-schedule></div><button class="primary wide">Save habit</button>
+ ${existing && s.districts.length > 1 ? '<details><summary>Archive habit</summary><p class="muted small">Free this plot and hide its buildings. Restore it later from Habits with your progress intact.</p><button class="ghost wide" type="button" data-archive>Archive</button></details>' : ''}</form></div>`;
   localize(host);
   host.onclick = (e) => {
     const target = e.target as Element;

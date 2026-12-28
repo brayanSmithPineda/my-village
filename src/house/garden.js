@@ -619,6 +619,7 @@ export function makeGarden(v) {
   scene.add(can, ...drops);
   const owned = [house, land, can, ...drops, motes, ...smoke, ...butterflies];
   return {
+    goalSites: terrain.goalSites,
     span: terrain.span,
     days: terrain.days,
     act: routines(v, land, stage, work),

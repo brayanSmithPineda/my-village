@@ -85,6 +85,8 @@ export type HouseView = {
   weather?: Weather;
   changeWeather?: (value: string) => void;
   plots?: DistrictView[];
+  goalSites?: ReturnType<typeof import("../goals").goalIslands>;
+  openLongGoal?(id: string): void;
   openPlot?: (i: number) => void;
   finishes?: Record<string, string>;
   home?: Home;
@@ -130,6 +132,7 @@ export type BuildView = { ghost: (Placed & { valid: boolean }) | null; selected:
 export type BuildTap = { uid: string } | { x: number; z: number };
 
 export interface HouseRenderer {
+  showLandmark?(id:string):void;
   shareWeek?(since: string, stats: string, signal: AbortSignal): Promise<File>;
   sharePhoto?(): Promise<HTMLCanvasElement>;
   update(v: HouseView): void;

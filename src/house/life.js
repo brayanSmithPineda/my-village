@@ -1,3 +1,4 @@
+import { monument } from './monuments.js';
 import * as T from 'three';
 import { B, C, G, S, mat, rot } from './furniture.js';
 
@@ -156,6 +157,14 @@ export function landscape(v, ground) {
     for (let i = 0; i < Math.min(n, 12); i++)
       land.add(S(0.095, '#ffdb58', x + 0.71 * Math.sin(i * 0.524), 0.36, z + 0.71 * Math.cos(i * 0.524)));
   }
+  const goalSites = (v.goalSites ?? []).map(({id,type,stage},i) => {
+    const x = [1.8, 6.9, -3.3][i], z = days >= 365 ? 19.8 : 14.5;
+    isle(x,z,2.38,2.35);
+    bridge(x,z-3.54);
+    const model = add(monument(type,stage),x,.04,z);
+    model.userData.goalId = id;
+    return model;
+  });
   const rabbit = add(critter(false), 0, 0, 0),
     deer = add(critter(true), 0, 0, 0);
   const birds = many(3, () =>
@@ -180,7 +189,8 @@ export function landscape(v, ground) {
   return {
     land,
     days,
-    span: days >= 365 ? 51 : days >= 14 ? 45 : days >= 7 || blossoms ? 35 : 30,
+    goalSites,
+    span: days >= 365 ? 51 : days >= 14 ? 45 : goalSites.length ? 37 : days >= 7 || blossoms ? 35 : 30,
     tick(t) {
       ripples.forEach((o, i) => (o.position.x = ((i * 3.17 + t * 1.63) % 17) - 8.5));
       spray.forEach((o, i) => (o.position.y = 2.96 - ((i * 0.83 + t * 4.6) % 3)));

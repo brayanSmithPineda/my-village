@@ -24,6 +24,8 @@ export type Stop = {
 };
 
 export type State = {
+  goals?: import("./goals").Goal[];
+  weeklyNotes?: Record<string,string>;
   tasks?: import('./tasks').Task[];
   taskNights?: { day: string; buddy?: Pet }[];
   version: 1;

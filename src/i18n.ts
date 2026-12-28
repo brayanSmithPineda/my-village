@@ -144,12 +144,12 @@ function phrase(text: string): string {
     .replace(/^built (.+)$/, (_, name) => 'construyó ' + t(name))
     .replace(/^Adopt (.+)$/, 'Adoptar a $1')
     .replace(
-      /^Pick 1–3 goals. (.+) builds while you focus. You can change these later\.$/,
-      'Elige de 1 a 3 metas. $1 construirá mientras te concentras. Puedes cambiarlas después.',
+      /^Pick 1–3 habits. (.+) builds while you focus. You can change these later\.$/,
+      'Elige de 1 a 3 hábitos. $1 construirá mientras te concentras. Puedes cambiarlos después.',
     )
     .replace(
-      /^(.+) builds while you focus. Finish the timer to complete this goal\.$/,
-      '$1 construirá mientras te concentras. Termina la sesión para cumplir esta meta.',
+      /^(.+) builds while you focus. Finish the timer to complete this habit\.$/,
+      '$1 construirá mientras te concentras. Termina la sesión para completar este hábito.',
     )
     .replace(
       /^(.+) builds while you focus. ✓ Done today. You can keep building\.$/,

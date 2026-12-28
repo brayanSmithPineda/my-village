@@ -1,3 +1,6 @@
+import { goalBook } from './goalBook';
+import { goalIslands, ordered } from './goals';
+import { showTasks } from './planner';
 import { adjustTask, taskTimerDialog, worked } from './taskTimer';
 import { finishTask, type Task } from './tasks';
 import { campfire, showHabits } from './planner';
@@ -426,6 +429,24 @@ function buddyMessage(now: Date) {
   }
   return petLine(state, petNudge, now);
 }
+let goalPage = 0;
+function openLongGoal(id?:string) {
+  if (state.focus || preview || visiting || ui) return;
+  goalBook(state,{
+    save(){persist();refresh()},
+    focus:openGoal,
+    today(item){
+      if(item.minutes && item.due===dateKey())return workTask(item);
+      showTasks();collapsed=false;refresh();
+      document.querySelector<HTMLElement>('[data-item="'+CSS.escape(item.id)+'"]')?.scrollIntoView({block:'nearest'});
+    },
+    view(key){
+      goalPage=Math.floor(ordered(state).findIndex(g=>g.id===key)/3);
+      refresh();
+      city?.showLandmark?.(key);
+    },
+  },id);
+}
 function refresh() {
   if (!document.getElementById('hud')) return; // still in onboarding
   const now = new Date();
@@ -486,9 +507,12 @@ function refresh() {
   mine.garden = snapshot(state, now);
   lastStage = mine.garden.stage;
   const history = historyOf(state.checkins);
+  if(goalPage*3 >= (state.goals?.filter(g=>!g.archived).length??0))goalPage=0;
   Object.assign(mine, {
+    goalSites: goalIslands(state,goalPage),
+    openLongGoal,
     home: state.home ?? 'cabin',
-    history: timeline(state, history).map((frame) => ({ ...frame, plots: areaFirst(frame.plots, area) })),
+    history: timeline(state, history, goalPage).map((frame) => ({ ...frame, plots: areaFirst(frame.plots, area) })),
     achievements: state.achievements,
     personality: friendship.personality,
     latest: state.builds?.at(-1),
@@ -606,6 +630,7 @@ function refresh() {
         collapsed = !collapsed;
         refresh();
       },
+      openLongGoal,
       openFriends: () => friends(visiting?.id),
       shareWeek: (since, stats, signal) => city?.shareWeek?.(since, stats, signal),
       sharePhoto: () => city?.sharePhoto?.(),

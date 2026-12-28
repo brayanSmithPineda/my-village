@@ -1,3 +1,4 @@
+import { weekStart } from './goals';
 import { planner, showTasks, plannerHead, bindPlanner, showingTasks } from './planner';
 import { agenda, type Task } from './tasks';
 import { localize, language, languagePicker, bindLanguage } from './i18n';
@@ -25,6 +26,7 @@ export type HudActions = {
   toggleSlip(id: string): void;
   togglePreview(): void;
   restoreGoal(id: string): void;
+  openLongGoal(id?:string):void;
   editGoals(id?: string): void;
   reflect(i: number): void;
   toggleCollapsed(): void;
@@ -192,15 +194,17 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
     const carry = list.overdue.length
       ? `<button class="buddy-note" data-act="carry"><b>${esc(pet?.name ?? '')}</b> <span>Ready to plan your unfinished tasks?</span> (${list.overdue.length}) →</button>`
       : '';
+    const sunday = new Date().getDay()===0 && s.goals?.some(g=>!g.archived) && !s.weeklyNotes?.[weekStart()]
+      ? '<button class="buddy-note" data-act="week"><b>☀</b> <span>Weekly reflection</span> →</button>' : '';
     panel = `<div class="panel dock collapsed">
-    ${(localStorage.getItem('city2027:friend') || localStorage.getItem('city2027:join') ? '<button class="buddy-note" data-act="focus-invite"><b>Invitation saved</b> · Open Friends →</button>' : '') || summary || invite || carry || (pet ? `<button class="buddy-note" data-act="pet"><b>${esc(pet.name)}</b> ${esc(pet.line)}</button>` : '')}
+    ${(localStorage.getItem('city2027:friend') || localStorage.getItem('city2027:join') ? '<button class="buddy-note" data-act="focus-invite"><b>Invitation saved</b> · Open Friends →</button>' : '') || summary || invite || carry || sunday || (pet ? `<button class="buddy-note" data-act="pet"><b>${esc(pet.name)}</b> ${esc(pet.line)}</button>` : '')}
     ${areaPicker}<div class="today-row"><button data-act="collapse"><b>Today · <span class="count">${progress}</span></b><progress max="${(tasks ? taskTotal : due.length) || 1}" value="${tasks ? list.done.length : count}"></progress></button>
     <button class="primary" data-start>▶ Focus</button></div>
-    <nav><button data-act="village" aria-current="page"><i>⌂</i>Village</button><button data-act="collapse"><i>✓</i>Today</button><button data-act="friends" data-unread="${!!town?.unread}"><i><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M2 19v-2a7 5 0 0 1 14 0v2M16 4a3 3 0 0 1 0 6M18 13q4 1 4 6"/></svg></i>Friends</button><button data-bond="Album"><i>▧</i>Memories</button></nav></div>`;
+    <nav><button data-act="village" aria-current="page"><i>⌂</i>Village</button><button data-act="collapse"><i>✓</i>Today</button><button data-act="goals"><i>◎</i>Goals</button><button data-act="friends" data-unread="${!!town?.unread}"><i><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M2 19v-2a7 5 0 0 1 14 0v2M16 4a3 3 0 0 1 0 6M18 13q4 1 4 6"/></svg></i>Friends</button><button data-bond="Album"><i>▧</i>Memories</button></nav></div>`;
   } else
     panel = `
     <div class="panel goals-sheet">
-      <div class="route-head"><button class="grab back-btn" data-act="collapse">← Back to menu</button><button class="primary add-goal" data-act="edit">＋ <span>Add goal</span></button></div>
+      <div class="route-head"><button class="grab back-btn" data-act="collapse">← Back to menu</button><button class="primary add-goal" data-act="edit">＋ <span>Add habit</span></button></div>
       <div class="panel-head"><div><p class="kicker">${esc(nice)}</p><h3>Today</h3></div><span class="count">${progress}</span></div>
       ${plannerHead(s)}
       ${
@@ -212,7 +216,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
       <div class="goal-list">${due.map(row).join('') || '<p class="muted">Nothing scheduled today. Enjoy the break!</p>'}</div>
       ${
         rows.length > due.length
-          ? `<details><summary>Other goals · ${rows.length - due.length}</summary>${rows
+          ? `<details><summary><span>Other habits</span> · ${rows.length - due.length}</summary>${rows
               .filter((r) => !r.due)
               .map(row)
               .join('')}</details>`
@@ -313,7 +317,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
     const { check, slip, act, modal, b, arg } = el.dataset;
     if (el.dataset.area !== undefined) return a.switchArea(Number(el.dataset.area));
     if (el.hasAttribute('data-start')) {
-      modals.innerHTML = `<div class="modal"><section class="sheet focus-choice"><button class="close" aria-label="Close">✕</button><p class="kicker">Focus</p><h3>Which goal?</h3>
+      modals.innerHTML = `<div class="modal"><section class="sheet focus-choice"><button class="close" aria-label="Close">✕</button><p class="kicker">Focus</p><h3>Which habit?</h3>
       ${[...due, ...rows.filter((x) => !x.due)].map(({ d, checked, label }) => `<button data-pick="${esc(d.id)}"><b>${esc(d.emoji)} ${esc(d.name)}</b><small>${pausedFor(s, d.id) ? 'Ⅱ Paused · ' : checked ? '✓ Today · ' : ''}${label}</small></button>`).join('')}</section></div>`;
       localize(modals);
       modals.onclick = (e) => {
@@ -329,6 +333,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
     else if (el.dataset.reflect) a.reflect(+el.dataset.reflect);
     else if (act === 'growth') document.querySelector<HTMLButtonElement>('[data-growth]')?.click();
     else if (act === 'village') document.querySelector<HTMLButtonElement>('[data-zoom=all]')?.click();
+    else if (act === 'goals' || act === 'week') a.openLongGoal(act==='week'?'week':undefined);
     else if (act === 'share-game') shareGame(modals, a.sharePhoto, s, a.shareWeek);
     else if (act === 'alerts') alertSheet(modals);
     else if (act === 'sounds') soundSheet(modals);
@@ -424,7 +429,7 @@ export function showGoalSheet(
       <button class="ghost wide" data-stop>End session and save progress</button>`
             : `
         <input class="task-input" aria-label="Focus task" placeholder="Task (optional)" maxlength="100">
-        <p class="muted small">${esc(petName ?? 'Your buddy')} builds while you focus. ${done ? '✓ Done today. You can keep building.' : 'Finish the timer to complete this goal.'}</p>
+        <p class="muted small">${esc(petName ?? 'Your buddy')} builds while you focus. ${done ? '✓ Done today. You can keep building.' : 'Finish the timer to complete this habit.'}</p>
         <h4>Start a focus timer</h4>
         <div class="focus-opts">${FOCUS_MINUTES.map((m) => `<button data-min="${m}"><b>${m}</b><span>min</span></button>`).join('')}</div>
         <details class="timer-options"><summary>Custom timer</summary><form class="custom-goal"><input type="number" aria-label="Minutes" placeholder="1–180 minutes" required min="1" max="180"><button class="primary">Start</button></form></details>

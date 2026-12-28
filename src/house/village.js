@@ -87,6 +87,18 @@ export class Village {
       last = ms;
     });
   }
+  showLandmark(id) {
+    const o = this.outside;
+    const site = o.garden.goalSites.find(m=>m.userData.goalId===id);
+    if (!site) return;
+    o.finishShot();
+    o.controls.target.copy(site.position);
+    o.controls.target.y = 1.6;
+    o.camera.position.copy(o.controls.target).add(new T.Vector3(10,16,32));
+    o.camera.zoom = Math.min(6,o.garden.span/8);
+    o.controls.update();
+    o.fit();
+  }
   shareWeek(since, stats, signal) {
     return this.outside.shareWeek(since, stats, signal);
   }

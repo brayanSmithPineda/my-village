@@ -1,3 +1,4 @@
+import { islandReplay } from './goals';
 import { dateKey, type State } from './store';
 import { bond, dailyFocus, plant } from './together';
 import type { historyOf } from './house/growth';
@@ -9,13 +10,15 @@ export const honors = {
 } as const;
 export type Achievement = { day: string; kind: keyof typeof honors; title: string; goalId: string; goal: string };
 
-export function timeline(s: State, history: ReturnType<typeof historyOf>) {
+export function timeline(s: State, history: ReturnType<typeof historyOf>, goalPage=0) {
+  const replay=islandReplay(s,goalPage);
   const growth = new Map(history.map((x) => [x.day, x]));
   const focus = dailyFocus(s),
     dates = bond(s).dates;
   const builds = s.builds?.filter((x) => x.village) ?? [];
   const events = new Set([
     ...growth.keys(),
+    ...replay.dates,
     ...focus.keys(),
     ...Object.keys(s.together?.care ?? {}),
     ...builds.map((x) => x.day),
@@ -45,6 +48,7 @@ export function timeline(s: State, history: ReturnType<typeof historyOf>) {
         }
       return {
         ...last,
+        goalSites: replay.advance(day),
         day,
         counts: last?.counts ?? {},
         lit: growth.get(day)?.lit ?? [],

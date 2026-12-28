@@ -122,6 +122,7 @@ export class Outside {
       v.guest,
       v.delivery,
       v.achievements,
+      v.goalSites,
       v.personality,
       v.replaying,
       v.plots?.map((p) => [p.completed, p.active, p.sites, p.project, p.highlight]),
@@ -152,6 +153,7 @@ export class Outside {
     const previous = this.garden?.work;
     this.release();
     const g = (this.garden = makeGarden(v));
+    this.ui.dataset.goalStages = (v.goalSites ?? []).map(s => s.stage).join(',');
     if (g.work && previous && previous.goal === g.work.goal && previous.id === g.work.id && previous.step < g.work.step)
       g.work.snap = 0;
     this.ui.dataset.sites = g.plots.flatMap((p) => p.userData.sites ?? []).join(',');
@@ -383,6 +385,8 @@ export class Outside {
       this.engine.petTapped();
       return;
     }
+    const goal = this.garden.goalSites.find(m => ray.intersectObject(m,true).length);
+    if (goal) return this.view.openLongGoal?.(goal.userData.goalId);
     const hit = ray.intersectObjects(this.garden.plots, true)[0];
     if (hit) {
       let obj = hit.object;
@@ -498,6 +502,7 @@ export class Outside {
       ...v,
       growth: f,
       replaying: true,
+      goalSites: last ? v.goalSites : f.goalSites ?? [],
       pet: v.pet && {
         ...v.pet,
         ...(last ? {} : f.buddy),
