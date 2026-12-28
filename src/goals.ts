@@ -20,6 +20,8 @@ export const monuments = {
 };
 export type Goal = {
   id: string;
+  year?: number;
+  cover?: string;
   title: string;
   why: string;
   due: string;
@@ -32,7 +34,7 @@ export type Goal = {
   archived?: boolean;
   habits: string[];
   tasks: string[];
-  steps: { title: string; done?: string }[];
+  steps: { title: string; done?: string; note?: string; photo?: string }[];
   entries: { day: string; value: number }[];
 };
 export const manual = (g: Goal) => g.kind === 'money' || g.kind === 'amount';
@@ -111,6 +113,21 @@ export function goalIslands(s: State, page = 0) {
     }));
 }
 
+export function focusLandmark(s: State, preferred?: string) {
+  const f = s.focus;
+  if (!f) return;
+  const task = f.taskId ? s.tasks?.find((t) => t.id === f.taskId) : undefined;
+  const habit = f.taskId ? task?.goal : f.goal;
+  const candidates = ordered(s).filter(
+    (g) =>
+      ((habit && g.habits.includes(habit)) || (f.taskId && g.tasks.includes(f.taskId))) && progress(s, g).percent < 100
+  );
+  if (preferred && candidates.some((g) => g.id === preferred)) return preferred;
+  return (
+    candidates.find((g) => f.taskId && g.tasks.includes(f.taskId)) ??
+    candidates.find((g) => habit && g.habits.includes(habit))
+  )?.id;
+}
 export function weekStart(now = new Date()) {
   const from = new Date(now);
   from.setDate(from.getDate() - ((from.getDay() + 6) % 7));

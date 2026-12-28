@@ -1,3 +1,5 @@
+import { yearOf, years } from './vision';
+import { buddy, landscape } from './visionArt';
 import { dateKey, esc, type State } from './store';
 import { goalText, language, t } from './i18n';
 import { measures, monuments, manual, ordered, progress, week, type Goal } from './goals';
@@ -31,46 +33,23 @@ function card(s: State, g: Goal) {
       target ? amount + ' / ' + fmt(target) + ' ' + esc(unit(g)) : t('Add your first milestone')
     }</span><b>${percent === 100 ? '✓ ' : ''}${percent}%</b></div></div></div>`;
 }
-export function overview(s: State) {
-  const all = ordered(s),
-    archived = s.goals?.filter((g) => g.archived) ?? [],
-    done = all.filter((g) => progress(s, g).percent === 100);
-  const row = (g: Goal) => `<button class="aim-link" data-open="${esc(g.id)}">${card(s, g)}</button>`;
-  return `<div class="aim-row"><h2>My goals</h2><button class="primary" data-do="new">＋ <span>New goal</span></button></div>
-    ${
-      all.length
-        ? `<p>Star up to three goals to keep them at the front of your village.</p>
-      ${all
-        .filter((g) => !done.includes(g))
-        .map(row)
-        .join('')}
-      ${
-        done.length
-          ? `<details><summary><span>Completed goals</span> (${done.length})</summary>${done
-              .map(row)
-              .join('')}</details>`
-          : ''
-      }`
-        : `<section class="aim-empty"><div>${thumb('tree')}${thumb('academy')}${thumb('castle')}</div>
-      <h3>What would you like to achieve?</h3><p>Choose a goal and watch its landmark grow. Start with an idea or create your own.</p></section>
-      <button class="aim-example" data-example="hours">📚 <span>Practice English for 100 hours</span> →</button>
-      <button class="aim-example" data-example="days">🌱 <span>Exercise on 30 days</span> →</button>
-      <button class="aim-example" data-example="steps">🏰 <span>Launch a project</span> →</button>`
-    }
-    <button class="ghost" data-do="review">☀ <span>Weekly reflection</span> →</button>
-    ${archived.length ? `<details><summary>Archived goals</summary>${archived.map(row).join('')}</details>` : ''}`;
-}
-
 export function editor(s: State, g: Goal, editing: boolean) {
   const choice = (key: string, label: string, checked: boolean, field: string) =>
     `<label class="aim-check"><input type="checkbox" name="${field}" value="${esc(key)}" ${
       checked ? 'checked' : ''
     }>${name(label)}</label>`;
   return `<h2>${editing ? 'Edit goal' : 'New goal'}</h2><form data-form="edit">
+   <div class="wizard"><img alt="" src="${buddy(s)}"><strong data-prompt></strong><b data-page></b></div>
+   <section data-part="0">
     <label>Goal name<input name="title" required maxlength="100" pattern=".*\\S.*" placeholder="What do you want to achieve?" value="${esc(
       g.title
     )}"></label>
-    <label>Track progress by<select name="kind" ${editing ? 'disabled' : ''}>${Object.entries(measures)
+    <label>Why this matters (optional)<textarea name="why" rows="3" maxlength="400">${esc(g.why)}</textarea></label>
+    <label>Year${years(s, yearOf(g), true)}</label>
+    <label>Target date (optional)<input type="date" name="due" value="${esc(g.due)}"></label></section>
+    <section data-part="1"><label>Track progress by<select name="kind" ${editing ? 'disabled' : ''}>${Object.entries(
+    measures
+  )
     .map(([k, l]) => `<option value="${k}" ${k === g.kind ? 'selected' : ''}>${l}</option>`)
     .join('')}</select></label>
     <div class="aim-pair" data-target><label><span data-amount>Target</span><input name="amount" type="number" min="0.01" max="999999999999" required step="0.01" value="${
@@ -91,6 +70,7 @@ export function editor(s: State, g: Goal, editing: boolean) {
             .join('')}</div></details>`
         : ''
     }
+    </section><section data-part="2"><div class="cover-preview">${landscape(g.monument)}</div>
     <fieldset><legend>Landmark</legend><div class="aim-tiles">${Object.entries(monuments)
       .map(
         ([key, label]) =>
@@ -99,8 +79,8 @@ export function editor(s: State, g: Goal, editing: boolean) {
           )}<span>${label}</span></label>`
       )
       .join('')}</div></fieldset>
-    <label>Why this matters (optional)<textarea name="why" rows="2" maxlength="400">${esc(g.why)}</textarea></label>
-    <label>Target date (optional)<input type="date" name="due" value="${esc(g.due)}"></label>
+    <label>Personal cover (optional)<input type="file" accept="image/*" data-upload></label><small>Photos stay in this browser.</small>
+    <button type="button" class="ghost" data-clear>Use illustration</button></section>
     <button class="primary">Save goal</button></form>`;
 }
 
@@ -111,7 +91,10 @@ export function detail(s: State, g: Goal) {
   const history = [...p.byDay].sort(([a], [b]) => b.localeCompare(a));
   const pending = p.tasks.filter((x) => !x.done).sort((a, b) => a.due.localeCompare(b.due));
   const maxed = !g.priority && ordered(s).filter((x) => x.priority).length >= 3;
-  return `${card(s, g)}
+  return `<div class="detail-scene" data-photo="${esc(g.cover ?? '')}">${landscape(
+    g.monument,
+    Math.floor(p.percent / 25)
+  )}</div>${card(s, g)}
     ${p.percent === 100 ? `<strong>🎉 <span>Landmark complete!</span></strong>` : ''}
     ${
       p.percent < 100
@@ -173,7 +156,19 @@ export function detail(s: State, g: Goal) {
             x.done ? 'checked' : ''
           }>${name(x.title)}</label><button aria-label="Remove milestone" data-remove="${i}" ${
             g.kind === 'steps' && g.steps.length === 1 ? 'disabled' : ''
-          }>✕</button></div>`
+          }>✕</button></div>
+    ${
+      x.done
+        ? `<details><summary>${
+            x.note || x.photo ? 'View memory' : 'Add memory'
+          }</summary><form data-form="memory" data-index="${i}"><textarea name="note" maxlength="500" placeholder="What made this moment special?">${esc(
+            x.note ?? ''
+          )}</textarea>
+    <img hidden data-photo="${esc(
+      x.photo ?? ''
+    )}" alt=""><input aria-label="Photo" type="file" accept="image/*" data-upload><small>Photos stay in this browser.</small><button class="ghost">Save memory</button></form></details>`
+        : ''
+    }`
       )
       .join('')}
     <form class="aim-row" data-form="step"><input required maxlength="100" name="title" aria-label="New milestone" placeholder="New milestone"><button class="ghost">Add</button></form>

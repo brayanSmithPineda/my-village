@@ -122,7 +122,7 @@ export class Outside {
       v.guest,
       v.delivery,
       v.achievements,
-      v.goalSites,
+      v.goalSites,v.workingGoal,
       v.personality,
       v.replaying,
       v.plots?.map((p) => [p.completed, p.active, p.sites, p.project, p.highlight]),
@@ -157,6 +157,7 @@ export class Outside {
     if (g.work && previous && previous.goal === g.work.goal && previous.id === g.work.id && previous.step < g.work.step)
       g.work.snap = 0;
     this.ui.dataset.sites = g.plots.flatMap((p) => p.userData.sites ?? []).join(',');
+    this.ui.dataset.goalWork=v.workingGoal??"";
     this.ui.dataset.job = g.work?.id ?? '';
     this.ui.dataset.stage = stageNames[g.stage];
     this.ui.dataset.sky = v.weather;
@@ -222,10 +223,11 @@ export class Outside {
     const preview = g.plots[idx]?.userData.preview;
     this.previewLabel.hidden = !preview;
     this.previewLabel.textContent = uiText(preview ? 'Preview · ' + landmarks[preview][1] : '');
-    const targetKey = v.rooms[0]?.id + ':' + idx + ':' + !!g.work + ':' + (preview || '');
+    const targetKey = (v.workingGoal??"") + v.rooms[0]?.id + ':' + idx + ':' + !!g.work + ':' + (preview || '');
     if (this.targetKey !== targetKey) {
       this.targetKey = targetKey;
-      this.center(idx < 0 ? null : idx);
+      if(v.workingGoal)this.engine.showLandmark(v.workingGoal);
+      else this.center(idx < 0 ? null : idx);
     }
     this.fit();
   }

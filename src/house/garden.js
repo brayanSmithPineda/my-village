@@ -567,7 +567,10 @@ export function makeGarden(v) {
     return at(gem, i * 0.36 - 0.54, 2.48, 2.13);
   });
   for (const charm of charms) land.add(charm);
-  const { plots, rotors, work } = village(land, v, ground, stage);
+  const { plots, rotors, work: plotWork } = village(land, v, ground, stage);
+  const active = terrain.goalSites.find(m=>m.userData.goalId===v.workingGoal);
+  const work = active ? {id:v.workingGoal, goal:v.workingGoal, x:active.position.x, z:active.position.z, scale:1.22, side:1,
+    arrivals:[], step: v.goalSites.find(site=>site.id===v.workingGoal).stage * 4 } : plotWork;
   const crew = siteCrew(land, work);
   if (v.mess) for (let i = 0; i < 5; i++) land.add(B(0.39, 0.37, 0.36, cedar, -1.4 - 0.37 * i, 0, 4.1));
   const light = new T.DirectionalLight(night ? '#bdccff' : '#ffe4bf', night ? 1.07 : v.rain ? 1.03 : v.sunset ? 1.61 : 2.12);

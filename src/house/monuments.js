@@ -106,4 +106,4 @@ export function monument(type, stage) {
     for (let i = 0; i < 10; i++) m.add(S(0.1, gold, 1.63 * Math.sin(i * 0.628), 0.35, 1.63 * Math.cos(i * 0.628)));
   return m;
 }
-export const goalThumb = (type, stage = 4) => renderThumb('goal:' + type + stage, () => monument(type, stage), 3.25);
+export const goalThumb = (type, stage = 4, pixels = 256) => renderThumb('goal:' + type + stage, () => monument(type, stage), 3.25, pixels);

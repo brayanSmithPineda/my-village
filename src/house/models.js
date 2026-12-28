@@ -104,7 +104,8 @@ let thumbR = null, thumbScene = null, thumbCam = null, thumbFailed = false;
 const thumbs = new Map();
 
 /** PNG data URL of any object, rendered once per key and cached. Null when WebGL is unavailable. */
-export function renderThumb(key, make, dist = 4.1) {
+export function renderThumb(key, make, dist = 4.1, pixels = 160) {
+  key += ":" + pixels;
   if (thumbs.has(key)) return thumbs.get(key);
   if (thumbFailed) return null;
   try {
@@ -132,6 +133,7 @@ export function renderThumb(key, make, dist = 4.1) {
       camera.position.copy(c).add(new THREE.Vector3(0, .55, 6));
       camera.lookAt(c);
     }
+    if (thumbR.domElement.width !== pixels) thumbR.setSize(pixels, pixels);
     thumbR.render(thumbScene, camera);
     const url = thumbR.domElement.toDataURL('image/png');
     thumbScene.remove(m);

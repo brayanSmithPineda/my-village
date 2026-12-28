@@ -110,3 +110,17 @@ test('replay shows stages from creation, with no private text in island data', a
   );
   assert.ok(!JSON.stringify(frames).includes('Private'));
 });
+
+test('focus follows the chosen landmark even beyond the first three islands', async () => {
+  const { focusLandmark } = await vite.ssrLoadModule('/src/goals.ts');
+  const s = defaultState();
+  s.goals = ['a','b','c','d'].map(id=>({...goal('hours'),id}));
+  s.focus={goal:'a',minutes:5,start:Date.now()};
+  assert.equal(focusLandmark(s,'d'),'d');
+  s.focus.taskId='unrelated';
+  assert.equal(focusLandmark(s),undefined);
+  s.goals[1].tasks.push('unrelated');
+  assert.equal(focusLandmark(s),'b');
+  s.goals[1].archived=true;
+  assert.equal(focusLandmark(s),undefined);
+});

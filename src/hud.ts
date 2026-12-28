@@ -1,4 +1,4 @@
-import { weekStart } from './goals';
+import { weekStart, monuments, progress as goalProgress } from './goals';
 import { planner, showTasks, plannerHead, bindPlanner, showingTasks } from './planner';
 import { agenda, type Task } from './tasks';
 import { localize, language, languagePicker, bindLanguage } from './i18n';
@@ -50,6 +50,7 @@ export type HudActions = {
 };
 
 export type HudView = {
+  workingGoal?:string;
   area: number;
   areas: number;
   preview: boolean;
@@ -131,12 +132,14 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
   else if (view.focus) {
     const pal = partner();
     const next = pal && squares.find((x) => x[2] * 60 > pal.seconds);
+    const linked=s.goals?.find(g=>g.id===view.workingGoal);
+    const pctGoal=linked?goalProgress(s,linked).percent:0;
     const f = view.focus,
       pct = Math.round((1 - f.left / (f.minutes * 60)) * 100);
     panel = `
     <div class="panel focus" style="--c:${f.goal.color}">
       <p class="kicker">${pal ? 'With ' + esc(pal.name) : 'Focus'} · ${esc(f.goal.emoji)} ${esc(f.goal.name)}</p>
-      ${projectCard(s, s.districts.indexOf(f.goal))}
+      ${linked?`<div class="work-progress" data-work-step="${project(s,s.districts.indexOf(f.goal)).step}"><span>⚒</span><div><b translate="no">${esc(linked.title)}</b><progress max="100" value="${pctGoal}"></progress><small>${monuments[linked.monument]} · ${pctGoal}%</small></div></div>`:projectCard(s, s.districts.indexOf(f.goal))}
       ${gardenCard(s)}
       <div class="timer" id="focus-time">${clock(f.left)}</div>
       <div class="focus-bar"><i id="focus-bar" style="width:${pct}%"></i></div>

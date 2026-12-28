@@ -50,20 +50,23 @@ try {
         key
       );
     };
+    const next = () => click('.aim form .primary');
     const stage = async (n) => p.waitForSelector('[data-goal-stages^="' + n + '"]', { state: 'attached' });
     try {
       await p.goto(origin + '/?lang=' + (width === 320 ? 'es' : 'en'));
       await click('[data-act=goals]');
       await shot('empty');
-      if (width === 320) assert.match(await p.innerText('.aim'), /Mis metas/);
+      if (width === 320) assert.match(await p.innerText('.aim'), /Mi /);
       await action('new');
       await p.fill('.aim [name=title]', 'Read 4 books');
+      await next();
       await p.selectOption('.aim [name=kind]', 'amount');
       await p.fill('.aim [name=amount]', '4');
       await p.fill('.aim [name=unit]', 'books');
       await click('.aim [name=habit]');
       await shot('edit');
-      await click('.aim form .primary');
+      await next();
+      await next();
       await stage(0);
       for (let i = 1; i <= 4; i++) {
         await p.fill('.aim [name=total]', String(i));
@@ -97,8 +100,10 @@ try {
       await action('back');
       await action('new');
       await p.fill('.aim [name=title]', 'Launch');
+      await next();
       await p.fill('.aim [name=first]', 'Plan');
-      await click('.aim form .primary');
+      await next();
+      await next();
       await click('.aim [data-step]');
       await p.waitForSelector('[data-goal-stages="4,4"]', { state: 'attached' });
       await action('archive');
@@ -107,14 +112,18 @@ try {
       await action('restore');
       await action('new');
       await p.fill('.aim [name=title]', 'One hour');
+      await next();
       await p.selectOption('.aim [name=kind]', 'hours');
       await p.fill('.aim [name=amount]', '1');
       await click('.aim [name=habit]');
-      await click('.aim form .primary');
+      await next();
+      await next();
       await p.waitForSelector('[data-goal-stages="4,4,2"]', { state: 'attached' });
       await action('edit');
+      await next();
       await p.fill('.aim [name=amount]', '2');
-      await click('.aim form .primary');
+      await next();
+      await next();
       await p.waitForSelector('[data-goal-stages="4,4,1"]', { state: 'attached' });
       await click('.aim [data-habit]');
       await p.waitForSelector('.goal-sheet');

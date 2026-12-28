@@ -87,6 +87,7 @@ export class Village {
       last = ms;
     });
   }
+  replay(){this.outside.watch()}
   showLandmark(id) {
     const o = this.outside;
     const site = o.garden.goalSites.find(m=>m.userData.goalId===id);

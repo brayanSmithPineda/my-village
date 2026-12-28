@@ -1,0 +1,301 @@
+dialog.aim.wide-book {
+  width: min(700px, calc(100% - 16px));
+  gap: 12px;
+}
+.aim .horizon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-size: cover;
+  background-position: center;
+  border-radius: 19px;
+  padding: 12px 6%;
+  min-height: 124px;
+  isolation: isolate;
+}
+.horizon h2 {
+  font-size: clamp(28px, 6vw, 44px);
+  font-weight: 750;
+  line-height: 1.15;
+  margin: 4px 0;
+  color: #fff4dd;
+  letter-spacing: -1.4px;
+}
+.horizon small {
+  color: #ffe5c0;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+.horizon img {
+  width: 28%;
+  max-width: 128px;
+  filter: drop-shadow(0 5px 5px #15102d60);
+}
+.aim .vision-tabs {
+  display: flex;
+  flex: 1;
+  background: #0c1327;
+  border-radius: 14px;
+  padding: 4px;
+  gap: 3px;
+}
+.vision-tabs button {
+  flex: 1;
+  color: #becbe5;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 4px;
+}
+.vision-tabs [aria-pressed='true'] {
+  background: #2b3959;
+}
+.aim.wide-book select {
+  width: auto;
+  padding: 7px;
+  margin: 0;
+  font-size: 14px;
+}
+.aim .dreams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.aim .dream {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #202e4b;
+  border: 1px solid #455679;
+  padding: 0 0 13px;
+  color: #fff;
+  text-align: left;
+}
+.vista {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.86;
+  width: 100%;
+  background: #223350;
+}
+.vista img:first-child {
+  height: 100%;
+  object-fit: cover;
+}
+.vista img.model {
+  position: absolute;
+  bottom: 0;
+  left: 25%;
+  width: 50%;
+  filter: drop-shadow(0 6px 5px #120a3566);
+}
+.dream strong,
+.dream .meter {
+  padding: 0 13px;
+}
+.dream strong {
+  font-size: 17px;
+  line-height: 1.25;
+}
+.dream .meter {
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  gap: 9px;
+}
+.dream progress {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  height: 8px;
+}
+.dream .badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  background: #090d26bb;
+  color: #fff4d8;
+  border-radius: 13px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.aim .dream:hover {
+  border-color: #ffcb5a;
+}
+.aim .detail-scene,
+.aim .cover-preview {
+  border-radius: 18px;
+  overflow: hidden;
+}
+.detail-scene + .aim-card {
+  margin-top: -38px;
+  position: relative;
+  margin-inline: 10px;
+}
+.detail-scene + .aim-card .aim-picture {
+  display: none;
+}
+.aim .wizard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #233252;
+  border-radius: 14px;
+  padding: 8px 13px;
+}
+.wizard img {
+  width: 54px;
+}
+.wizard b {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.aim [data-part] {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.aim .paper {
+  background: linear-gradient(160deg, #fff8e5, #f7dec5);
+  color: #432941;
+  text-align: center;
+  border-radius: 18px;
+  padding: 22px;
+  display: grid;
+  gap: 14px;
+}
+.paper > div {
+  font-size: 54px;
+  color: #a54450;
+}
+.paper h2 {
+  font: italic bold 27px Georgia, serif;
+}
+.aim .paper :is(small, p, .ghost) {
+  color: #67435a;
+}
+.aim .paper .ghost {
+  border-color: #b18b7b;
+}
+.aim .paper textarea,
+.paper p {
+  background: #fffaf0;
+  color: #402b45;
+  font: 18px/1.6 Georgia, serif;
+  border: none;
+  white-space: pre-wrap;
+  text-align: left;
+  padding: 14px;
+}
+.trail {
+  margin: 0 8px;
+  border-left: 2px dashed #627a9f;
+  padding-left: 22px;
+}
+.aim .trail button {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  position: relative;
+  gap: 6px;
+  background: #202d48;
+  border-radius: 15px;
+  margin-bottom: 14px;
+  padding: 15px;
+}
+.trail button:before {
+  content: '✦';
+  position: absolute;
+  left: -32px;
+  color: #ffc942;
+  background: #121a33;
+  font-size: 20px;
+  top: 22px;
+}
+.aim .trail img,
+.aim [data-form='memory'] img {
+  border-radius: 12px;
+}
+.aim .poster {
+  max-height: 56dvh;
+  object-fit: contain;
+}
+.aim a {
+  color: #ffcd58;
+  text-align: center;
+  padding: 10px;
+}
+@media (max-width: 540px) {
+  .aim .dreams {
+    gap: 9px;
+  }
+  .dream strong,
+  .dream .meter {
+    padding: 0 9px;
+  }
+  .dream strong {
+    font-size: 14px;
+  }
+  .dream .vista {
+    aspect-ratio: 1.28;
+  }
+  .dream .vista .model {
+    width: 65%;
+    left: 17%;
+    bottom: 0;
+  }
+  .dream .badge {
+    font-size: 10px;
+    top: 5px;
+    left: 5px;
+  }
+  .aim .vision-tabs button {
+    font-size: 12px;
+  }
+  .aim .vision-tabs {
+    padding: 2px;
+  }
+  .aim.wide-book select {
+    max-width: 88px;
+    font-size: 12px;
+  }
+  .aim .horizon {
+    min-height: 94px;
+  }
+  .aim .horizon small {
+    font-size: 11px;
+  }
+  .aim .dream {
+    border-radius: 14px;
+  }
+}
+@media (max-width: 410px) {
+  .horizon + .aim-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .aim .vision-tabs button {
+    font-size: 11px;
+  }
+  .aim.wide-book select {
+    max-width: 76px;
+  }
+  .aim .vision-tabs {
+    gap: 0;
+  }
+  .aim.wide-book {
+    padding-inline: 10px;
+  }
+}
+
+.work-progress[data-work-step] b {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}

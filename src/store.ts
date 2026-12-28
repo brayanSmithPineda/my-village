@@ -24,6 +24,8 @@ export type Stop = {
 };
 
 export type State = {
+  yearLetters?: Record<number,{body:string;sealed:boolean}>;
+  visionYear?:number;
   goals?: import("./goals").Goal[];
   weeklyNotes?: Record<string,string>;
   tasks?: import('./tasks').Task[];

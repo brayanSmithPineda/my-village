@@ -1,5 +1,5 @@
 import { goalBook } from './goalBook';
-import { goalIslands, ordered } from './goals';
+import { goalIslands, ordered, focusLandmark } from './goals';
 import { showTasks } from './planner';
 import { adjustTask, taskTimerDialog, worked } from './taskTimer';
 import { finishTask, type Task } from './tasks';
@@ -194,8 +194,9 @@ function unlockRestoredTimer() {
 document.addEventListener('pointerup', unlockRestoredTimer);
 document.addEventListener('keydown', unlockRestoredTimer);
 
+let preferredLandmark:string|undefined;
 let recap: string | undefined;
-function startFocus(goal: string, minutes: number, task: string, resume = false, friend?: Neighbor, taskId?: string) {
+function startFocus(goal: string, minutes: number, task: string, resume = false, friend?: Neighbor, taskId?: string,landmark?:string) {
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180 || state.focus) return;
   if (resume) {
     if (!resumeFocus(state, goal, Date.now(), taskId)) return;
@@ -203,6 +204,7 @@ function startFocus(goal: string, minutes: number, task: string, resume = false,
     if (pausedFor(state, goal, taskId)) return;
     state.focus = { goal, start: Date.now(), minutes, task, taskId };
   }
+  preferredLandmark=landmark;
   if (state.focus) beginSocial(state.focus, friend);
   recap = undefined;
   collapsed = true;
@@ -215,7 +217,7 @@ function startFocus(goal: string, minutes: number, task: string, resume = false,
   refresh();
 }
 
-function workTask(item: Task) {
+function workTask(item: Task,landmark?:string) {
   if (!item.minutes || item.done || item.due !== dateKey()) return;
   const saved = state.sessions.find((x) => x.taskId === item.id && x.pausedMinutes);
   const goal = state.districts.find((d) => d.id === (saved?.goal ?? item.goal)) ?? state.districts[0];
@@ -224,7 +226,7 @@ function workTask(item: Task) {
     saved.goal = goal.id;
     saved.task = item.title;
   }
-  startFocus(goal.id, item.minutes, item.title, !!saved, undefined, item.id);
+  startFocus(goal.id, item.minutes, item.title, !!saved, undefined, item.id,landmark);
 }
 function plan(done?: string) {
   const night = done && finishTask(state, done);
@@ -333,8 +335,8 @@ setInterval(() => {
   if (idx >= 0) {
     const card = document.querySelector<HTMLElement>('.panel.focus .work-progress');
     const plan = project(state, idx);
-    if (card && Number(card.dataset.step) !== plan.step) refresh();
-    else if (card) {
+    if (card && Number(card.dataset.step ?? card.dataset.workStep) !== plan.step) refresh();
+    else if (card?.dataset.step!==undefined) {
       card.outerHTML = projectCard(state, idx);
       const updated = document.querySelector<HTMLElement>('.panel.focus .work-progress');
       if (updated) localize(updated);
@@ -433,10 +435,11 @@ let goalPage = 0;
 function openLongGoal(id?:string) {
   if (state.focus || preview || visiting || ui) return;
   goalBook(state,{
+    replay(){city?.replay?.()},
     save(){persist();refresh()},
-    focus:openGoal,
-    today(item){
-      if(item.minutes && item.due===dateKey())return workTask(item);
+    focus:(id,key)=>openGoal(id,{},key),
+    today(item,key){
+      if(item.minutes && item.due===dateKey())return workTask(item,key);
       showTasks();collapsed=false;refresh();
       document.querySelector<HTMLElement>('[data-item="'+CSS.escape(item.id)+'"]')?.scrollIntoView({block:'nearest'});
     },
@@ -507,9 +510,12 @@ function refresh() {
   mine.garden = snapshot(state, now);
   lastStage = mine.garden.stage;
   const history = historyOf(state.checkins);
+  const workingGoal=focusLandmark(state,preferredLandmark);
+  if(workingGoal)goalPage=Math.floor(ordered(state).findIndex(g=>g.id===workingGoal)/3);
   if(goalPage*3 >= (state.goals?.filter(g=>!g.archived).length??0))goalPage=0;
   Object.assign(mine, {
     goalSites: goalIslands(state,goalPage),
+    workingGoal,
     openLongGoal,
     home: state.home ?? 'cabin',
     history: timeline(state, history, goalPage).map((frame) => ({ ...frame, plots: areaFirst(frame.plots, area) })),
@@ -554,6 +560,7 @@ function refresh() {
     state,
     {
       preview,
+      workingGoal,
       area: vc ? visitArea : area,
       areas: Math.ceil((vc?.districts.length ?? state.districts.length) / MAX_ROOMS),
       smog: vc ? vc.smog : smog,
@@ -680,7 +687,7 @@ function refresh() {
   );
 }
 
-function openGoal(id: string, draft: TimerDraft = {}) {
+function openGoal(id: string, draft: TimerDraft = {},landmark?:string) {
   const d = state.districts.find((x) => x.id === id);
   if (!d) return;
   const paused = pausedFor(state, id);
@@ -693,7 +700,7 @@ function openGoal(id: string, draft: TimerDraft = {}) {
       project: projectCard(state, state.districts.indexOf(d)),
       draft,
       paused,
-      resume: () => startFocus(id, paused?.pausedMinutes ?? 0, '', true),
+      resume: () => startFocus(id, paused?.pausedMinutes ?? 0, '', true,undefined,undefined,landmark),
       stop: () => {
         if (!paused) return;
         delete paused.pausedMinutes;
@@ -708,7 +715,7 @@ function openGoal(id: string, draft: TimerDraft = {}) {
         ui = { tab: 'plans', zone: String(i), choice: project(state, i).id, msg: '', draft: values };
         refresh();
       },
-      focus: (min, task) => startFocus(id, min, task),
+      focus: (min, task) => startFocus(id, min, task,false,undefined,undefined,landmark),
     },
   );
 }
