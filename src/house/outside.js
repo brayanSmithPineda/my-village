@@ -335,7 +335,7 @@ export class Outside {
       }
       b.rotation.set(
         -0.22,
-        this.controls.getAzimuthalAngle() + 0.24 * Math.cos(t * 0.54) + this.jump * Math.PI * 2,
+        this.controls.getAzimuthalAngle() + (g.tail ? 0 : 0.24 * Math.cos(t * 0.54)) + this.jump * Math.PI * 2,
         0.04 * Math.sin(t * 5),
       );
       g.task = g.act(b, t, this.age, shot);

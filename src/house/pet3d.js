@@ -266,7 +266,7 @@ export function petThumb(species, color) {
   if (species === 'golden') {
     return renderThumb(`pet:golden:${color}`, () => {
       const pup = makePet(species, color);
-      pup.rotation.set(.17, -.49, 0);
+      pup.rotation.x = -.06;
       return pup;
     }, 3, 384) ?? goldenIcon(color);
   }
