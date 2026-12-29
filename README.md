@@ -12,7 +12,7 @@ Choose a buddy, choose a habit, and start a focus timer. While you work, your bu
 
 ## Meet Sunny
 
-<img src="docs/golden.png" alt="Sunny, a golden retriever puppy with floppy ears and a teal collar" width="128">
+<img src="docs/golden.png" alt="Sunny, a voxel golden retriever puppy with floppy ears and a pink tongue" width="128">
 
 Pick **Golden Retriever** under Featured when you start, or use **Village settings → Change buddy** to switch and choose a coat from cream to deep honey. Your buddy keeps their name and adoption date.
 

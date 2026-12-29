@@ -249,7 +249,7 @@ export function makePet(species, color, outfit) {
     [-1, 1].forEach((side) => { const e = noOutline(eye(def.glow)); e.position.set(cx + side * ex, ey, ez); e.scale.setScalar(es); body.add(e); eyes.push(e); });
     if (!def.glow) [-1, 1].forEach((side) => { const b = noOutline(squash(ball(0.035 * es, '#ff8fb1', { t: 0.7 }), 1.4, 0.6, 0.4)); b.position.set(cx + side * (ex + 0.07 * es), ey - 0.07 * es, ez - 0.02); body.add(b); });
   }
-  if (!def.illustrated) toonify(body);
+  if (!def.illustrated && !def.voxel) toonify(body);
   if(outfit && outfit!=="none")accessory(body,outfit);
   zTex ??= canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#ffffff'; x.font = 'bold 52px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('z', w / 2, h / 2); });
   const zzz = new THREE.Group();
@@ -264,7 +264,11 @@ export function makePet(species, color, outfit) {
 /** Picture of a buddy for the picker. */
 export function petThumb(species, color) {
   if (species === 'golden') {
-    return renderThumb(`pet:golden:${color}`, () => makePet(species, color), 3, 256) ?? goldenIcon(color);
+    return renderThumb(`pet:golden:${color}`, () => {
+      const pup = makePet(species, color);
+      pup.rotation.set(.17, -.49, 0);
+      return pup;
+    }, 3, 384) ?? goldenIcon(color);
   }
   return renderThumb(`pet:${species}:${color}`, () => makePet(species, color), 3.0) ?? buddyIcon(species, color);
 }
