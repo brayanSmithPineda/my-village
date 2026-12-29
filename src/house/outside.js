@@ -186,6 +186,7 @@ export class Outside {
       const model = avatar.userData.body;
       // The avatar owns the geometry. Only clone the transforms for the garden path.
       g.buddy = model.clone();
+      g.tail = g.buddy.getObjectByName('golden-tail');
       g.scene.add(g.buddy);
       if (v.companion && !v.replaying) {
         this.second = makePet(v.companion.species, v.companion.color, 'ribbon');
@@ -338,6 +339,11 @@ export class Outside {
         0.04 * Math.sin(t * 5),
       );
       g.task = g.act(b, t, this.age, shot);
+      if (g.tail) {
+        const wag = g.task === 'sleep' ? 0 : Math.sin(t * (this.jump ? 16 : 9));
+        g.tail.rotation.y = .25 + .6 * wag;
+        g.tail.rotation.z = .12 + .17 * wag;
+      }
       g.sleep.visible = g.task === 'sleep';
       if (g.sleep.visible)
         g.sleep.children.forEach((sprite, i) => {

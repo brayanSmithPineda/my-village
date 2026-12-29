@@ -10,6 +10,12 @@ Choose a buddy, choose a habit, and start a focus timer. While you work, your bu
   <img width="30%" src="docs/village.png" alt="Preview of the finished village at night">
 </p>
 
+## Meet Sunny
+
+<img src="docs/golden.png" alt="Sunny, a golden retriever puppy with floppy ears and a teal collar" width="128">
+
+Pick **Golden Retriever** under Featured when you start, or use **Village settings → Change buddy** to switch and choose a coat from cream to deep honey. Your buddy keeps their name and adoption date.
+
 ## How it works
 
 - **Choose a long-term goal.** Open Goals → New goal. Track focus hours, distinct habit days, completed tasks, milestones, money or another quantity. Linking habits and tasks includes their past work. Enter the current total for money or quantities. Add a reason, an optional target date, and a landmark.

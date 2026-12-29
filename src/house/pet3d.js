@@ -1,3 +1,4 @@
+import { goldenRetriever, goldenIcon } from './golden.js';
 import { buddyIcon } from './buddies';
 // Original buddy creatures, built from simple shapes: big eyes, blush, round bodies. Front faces +z.
 import * as THREE from 'three';
@@ -143,6 +144,7 @@ const BODIES = {
   puppy: (c) => plush('puppy', c),
   cat: (c) => plush('cat', c),
   dog: (c) => plush('dog', c),
+  golden: goldenRetriever,
   cookie: (c) => {
     const disc = at(shadowy(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 28), mat(c, { r: 0.8 }))), 0, 0.33, 0, Math.PI / 2);
     const chips = [[-0.16, 0.48], [0.17, 0.46], [-0.18, 0.22], [0.14, 0.18], [0.02, 0.12], [0.2, 0.32]]
@@ -261,5 +263,8 @@ export function makePet(species, color, outfit) {
 
 /** Picture of a buddy for the picker. */
 export function petThumb(species, color) {
+  if (species === 'golden') {
+    return renderThumb(`pet:golden:${color}`, () => makePet(species, color), 3, 256) ?? goldenIcon(color);
+  }
   return renderThumb(`pet:${species}:${color}`, () => makePet(species, color), 3.0) ?? buddyIcon(species, color);
 }

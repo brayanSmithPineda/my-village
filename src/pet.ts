@@ -23,7 +23,8 @@ export type Species =
   | 'puppy'
   | 'cookie'
   | 'cat'
-  | 'dog';
+  | 'dog'
+  | 'golden';
 export type Mood = 'thriving' | 'happy' | 'okay' | 'sleepy' | 'missing';
 export type Pet = { species: Species; color: string; name: string; born: string };
 export type Session = {
@@ -58,6 +59,7 @@ export type Focus = {
 export const SPECIES: { id: Species; label: string; emoji: string; names: string[] }[] = [
   { id: 'cat', label: 'Cat', emoji: '🐱', names: ['Miso', 'Luna', 'Tofu'] },
   { id: 'dog', label: 'Dog', emoji: '🐕', names: ['Max', 'Coco', 'Shiba'] },
+  { id: 'golden', label: 'Golden Retriever', emoji: '🐶', names: ['Sunny', 'Honey', 'Maple'] },
   { id: 'burst', label: 'Burst', emoji: '🌟', names: ['Sunny', 'Coral', 'Bloom'] },
   { id: 'koala', label: 'Koala', emoji: '🐨', names: ['Kobi', 'Gumtree', 'Snooze'] },
   { id: 'alpaca', label: 'Alpaca', emoji: '🦙', names: ['Fluff', 'Paca', 'Cloud'] },
@@ -109,6 +111,7 @@ export const DEFAULT_COLOR: Record<Species, string> = {
   cookie: '#d9a066',
   cat: '#9aa3ad',
   dog: '#d9a066',
+  golden: '#efad4f',
 };
 
 export const MOOD: Record<Mood, { emoji: string; label: string }> = {

@@ -10,7 +10,7 @@ export function openPetPicker(host: HTMLElement, current: Pet | null, onAdopt: (
   let name = current?.name ?? '';
   let named = !!current; // once you type a name we stop suggesting one
 
-  const featured: Species[] = ['cat', 'dog', 'koala', 'fox', 'orca', 'sprout', 'bunny', 'robot', 'spark'];
+  const featured: Species[] = ['cat', 'dog', 'golden', 'koala', 'fox', 'orca', 'sprout', 'bunny', 'robot', 'spark'];
   const groups = { Featured: featured, All: SPECIES.map((x) => x.id) };
   let group: keyof typeof groups = featured.includes(species) ? 'Featured' : 'All';
 
@@ -22,7 +22,8 @@ export function openPetPicker(host: HTMLElement, current: Pet | null, onAdopt: (
   const render = () => {
     const sp = SPECIES.find((x) => x.id === species)!;
     if (!named) name = sp.names[0];
-    const palette = [...new Set([DEFAULT_COLOR[species], ...PET_COLORS, color])];
+    const coats = species === 'golden' ? ['#ffedc2', '#f6ce80', '#db8938', '#b96229'] : PET_COLORS;
+    const palette = [...new Set([DEFAULT_COLOR[species], ...coats, color])];
     const scroll = host.querySelector('.petpick')?.scrollTop ?? 0;
     host.innerHTML = `
       <div class="modal">
