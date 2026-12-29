@@ -1,3 +1,4 @@
+import { reminderSheet } from './reminders';
 import { weekStart, monuments, progress as goalProgress } from './goals';
 import { planner, showTasks, plannerHead, bindPlanner, showingTasks } from './planner';
 import { agenda, type Task } from './tasks';
@@ -279,7 +280,8 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
         <div id="village-menu" popover>
         <h3>Village settings</h3>${languagePicker()}<div data-world></div>
         ${home ? '<button data-act="sync">☁ Sync devices</button>' : ''}
-        <button data-act="alerts">🔔 Timer alerts</button>
+        <button data-act="reminders">🔔 <span>Task reminders</span></button>
+        <button data-act="alerts">⏱ Timer alerts</button>
         <button data-act="sounds">♫ Sounds</button>
         <button data-act="growth">🌱 Village growth</button>
         ${home ? '<button data-act="preview">✨ Dream village</button><button data-act="editpet">Change buddy</button><button data-reflect="0">Reflections</button>' : ''}
@@ -338,6 +340,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
     else if (act === 'village') document.querySelector<HTMLButtonElement>('[data-zoom=all]')?.click();
     else if (act === 'goals' || act === 'week') a.openLongGoal(act==='week'?'week':undefined);
     else if (act === 'share-game') shareGame(modals, a.sharePhoto, s, a.shareWeek);
+    else if (act === 'reminders') reminderSheet(modals);
     else if (act === 'alerts') alertSheet(modals);
     else if (act === 'sounds') soundSheet(modals);
     else if (b) a.build(b, arg ?? '');

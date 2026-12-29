@@ -91,10 +91,10 @@ export function trackAlerts(f: Focus | null, left: number) {
     if (left <= 3) play([523], 0.14, 0.12);
   }
 }
-export function completeAlerts() {
+export function completeAlerts(taskNotice = false) {
   if (prefs.finish) finishSound();
   if (prefs.vibrate && navigator.vibrate) navigator.vibrate([160, 90, 240]);
-  void notify('Focus complete! Your progress is saved.');
+  if (!taskNotice) void notify('Focus complete! Your progress is saved.');
 }
 
 export function alertSheet(host: HTMLElement) {

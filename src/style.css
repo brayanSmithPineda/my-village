@@ -982,3 +982,13 @@ html:lang(es) .panel.focus .focus-seed strong {display:block;margin:0}
 
 .map-zoom [data-rotate][aria-pressed=true] {background:var(--accent);color:#182239}
 #scene canvas:active {cursor:grabbing !important}
+
+.reminders [data-schedule] {padding:0 12px 6px;border-radius:14px;background:#203150}
+.reminders [data-schedule] label:first-child {border:0}
+.reminders input[type=time] {width:122px;max-width:50%;color-scheme:dark;padding:7px;margin:5px 0;font-size:14px}
+.reminders [role=status]:not(:empty) {margin:8px 0 16px;color:#ffdb83;line-height:1.5}
+.reminders .actions button{white-space:normal;min-height:44px}
+.reminders .actions button:disabled {opacity:.45}
+.reminders .actions {display:grid;grid-template-columns:1.6fr 1fr;gap:8px}
+.reminders .actions button{padding:8px;font-size:14px}
+.reminders input[type=time]{flex-shrink:0;max-width:55%}

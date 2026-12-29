@@ -1,3 +1,4 @@
+import { reminderSheet, startReminders, taskFinished } from './reminders';
 import { goalBook } from './goalBook';
 import { goalIslands, ordered, focusLandmark } from './goals';
 import { showTasks } from './planner';
@@ -161,6 +162,11 @@ function showCity() {
   city.onPetTap = petTap;
   refresh();
   if (!state.pet) adopt();
+  else if (params.get('open') === 'reminders') {
+    params.delete('open');
+    history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
+    reminderSheet(document.getElementById('modals')!);
+  }
 }
 
 function adopt() {
@@ -308,7 +314,7 @@ function finishFocus(pause = false, early = false) {
   refresh();
   // Returning to a long-expired timer should credit the work without ringing an old alarm.
   if (night) campfire(document.getElementById('modals')!, state);
-  if (session?.done && goal && now - deadline < 60000) completeAlerts();
+  if (session?.done && goal && now - deadline < 60000) completeAlerts(!!task && taskFinished(task));
 }
 function buildToast(built: ReturnType<typeof advance>, bonus = 0) {
   toast(
@@ -869,6 +875,13 @@ setInterval(() => {
 // a session that ran out while the app was closed still counts
 trackAlerts(state.focus, secondsLeft());
 if (state.focus && secondsLeft() <= 0) finishFocus();
+startReminders(() => {
+  if (!state.onboarded || state.focus || visiting || preview || ui) return;
+  document.querySelector('.reminders')?.closest('.modal')?.remove();
+  showTasks();
+  collapsed = false;
+  refresh();
+});
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && state.focus && secondsLeft() <= 0) finishFocus();
 });
