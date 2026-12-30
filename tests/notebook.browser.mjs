@@ -59,10 +59,38 @@ try {
           )
         )
       );
+      const divider = p.locator('.notebook .divider');
+      const bounds = await divider.boundingBox();
+      const x = bounds.x + bounds.width / 2,
+        y = bounds.y + bounds.height / 2;
+      const before = Number(await divider.getAttribute('aria-valuenow'));
+      await p.mouse.move(x, y);
+      await p.mouse.down();
+      await p.mouse.move(width === 320 ? x : x - 80, width === 320 ? y + 50 : y, { steps: 5 });
+      await p.mouse.up();
+      const after = Number(await divider.getAttribute('aria-valuenow'));
+      assert.ok(after > before);
+      await divider.press(width === 320 ? 'ArrowDown' : 'ArrowLeft');
+      await hit('[data-size="2"]');
+      await hit('aside [data-expand]');
+      assert.ok(await p.locator('.writing #scratch').evaluate((el) => el.clientHeight > innerHeight * 0.55));
+      await p.fill('#scratch', 'Friday plans\n' + 'Read chapter 4\n'.repeat(35));
+      await shot('scratch');
+      await p.fill('#scratch', 'Ideas for Friday\nBring seeds');
+      await p.keyboard.press('Escape');
+      await hit('article [data-expand]');
+      const expanded = '.writing .entry-note';
+      assert.ok(await p.locator(expanded).evaluate((el) => el.clientHeight > innerHeight * 0.55));
+      await p.fill(expanded, 'Buy sunflower seeds\nCheck the soil');
+      await shot('expanded');
+      await hit('.notebook [data-close]');
       const url = new URL(p.url());
       url.searchParams.set('open', 'notebook');
       await p.goto(url.href);
       assert.equal(await p.inputValue('#scratch'), 'Ideas for Friday\nBring seeds');
+      assert.equal(await p.locator('#scratch').evaluate((el) => getComputedStyle(el).fontSize), '20px');
+      assert.equal(Number(await divider.getAttribute('aria-valuenow')), after + 4);
+      await hit('[data-size="-2"]');
       await p.fill('.notebook [type=search]', 'soil');
       assert.equal(await p.locator(entry).count(), 1);
       assert.equal(await p.inputValue(entry + ' .entry-title'), 'Plan the garden');
@@ -83,11 +111,15 @@ try {
       await shot('focus');
       await hit('.focus-notebook');
       await p.fill('.running .entry-note', 'Working…');
+      await hit('.running [data-expand]');
       await jump(301);
+      await p.waitForFunction(() => !JSON.parse(localStorage.getItem('city2027:v1')).focus);
+      await p.keyboard.type(' still');
+      await hit('.notebook [data-close]');
       await p.waitForSelector('.finished .entry-note');
-      assert.equal(await p.evaluate(() => document.activeElement.value), 'Working…');
+      assert.equal(await p.evaluate(() => document.activeElement.value), 'Working… still');
       await p.keyboard.type(' done!');
-      assert.equal((await read()).tasks[0].notes, 'Working… done!');
+      assert.equal((await read()).tasks[0].notes, 'Working… still done!');
       await hit('.notebook [data-close]');
       assert.deepEqual(errors, []);
       console.log(width, 'passed');

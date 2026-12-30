@@ -13,24 +13,34 @@ export function notebook(
   const book = document.createElement('dialog');
   book.className = 'notebook';
   book.setAttribute('aria-label', t('Notebook'));
+  const expandIcon =
+    '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 4h6v6m0-6-7 7M4 14v6h6m-6 0 7-7"/></svg>';
   book.innerHTML = `
     <header><div><small>${new Date().toLocaleDateString(language, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
     })}</small>
-    <h2>${t('Notebook')}</h2></div><button data-close>${t('Done')}</button></header>
+    <h2>${t('Notebook')}</h2></div>
+    <div class="reading-size"><button data-size="-2" aria-label="${t('Smaller text')}" title="${t(
+    'Smaller text'
+  )}">A−</button><button data-size="2" aria-label="${t('Larger text')}" title="${t('Larger text')}">A+</button></div>
+    <button data-close>${t('Done')}</button></header>
     <div class="pages">
-      <aside><label for="scratch">${t('Scratchpad')}</label>
+      <aside><div class="pad-head"><label for="scratch">${t('Scratchpad')}</label>
+      <button data-expand>${expandIcon}${t('Expand')}</button></div>
       <textarea id="scratch" maxlength="30000" placeholder="${t(
         'Ideas, links, things to remember…'
       )}"></textarea></aside>
+      <div class="divider" role="separator" tabindex="0" aria-label="${t('Resize scratchpad')}" title="${t(
+    'Resize scratchpad'
+  )}"></div>
       <main><form><input maxlength="120" required placeholder="${t('Add a task…')}" aria-label="${t(
     'Task name'
   )}"><button aria-label="${t('Add task')}">＋</button></form>
       <input type="search" placeholder="${t('Search tasks and notes')}" aria-label="${t('Search tasks and notes')}">
       <div class="entries"></div></main>
-    </div><footer role="status"></footer><div data-editor></div>`;
+    </div><section class="writing" hidden><h3></h3></section><footer role="status"></footer><div data-editor></div>`;
   host.onclick = host.onsubmit = host.onchange = null;
   host.replaceChildren(book);
   const entries = book.querySelector<HTMLElement>('.entries')!;
@@ -53,12 +63,129 @@ export function notebook(
     s.scratchpad = pad.value;
     save();
   };
+  const pages = book.querySelector<HTMLElement>('.pages')!;
+  const writer = book.querySelector<HTMLElement>('.writing')!;
+  const back = book.querySelector<HTMLButtonElement>('[data-close]')!;
+  const divider = book.querySelector<HTMLElement>('.divider')!;
+  const small = matchMedia('(max-width: 680px)');
+  const key = 'city2027:notebook:';
+  let font = Number(localStorage.getItem(key + 'font')) || 18;
+  function reflow() {
+    // Batch layout reads so dragging the divider stays smooth on long lists.
+    const fields = [...entries.querySelectorAll('textarea')].filter((el) => el.offsetWidth);
+    const offsets = fields.map((el) => el.scrollTop);
+    fields.forEach((el) => (el.style.height = 'auto'));
+    const heights = fields.map((el) => el.scrollHeight);
+    fields.forEach((el, i) => (el.style.height = heights[i] + 'px'));
+    fields.forEach((el, i) => {
+      if (offsets[i]) el.scrollTop = offsets[i];
+    });
+  }
+  function setFont(n: number) {
+    font = Math.max(16, Math.min(24, n));
+    book.style.setProperty('--writing-size', font + 'px');
+    for (const b of book.querySelectorAll<HTMLButtonElement>('[data-size]')) {
+      const change = Number(b.dataset.size);
+      b.disabled = font + change < 16 || font + change > 24;
+      b.onclick = () => {
+        setFont(font + change);
+        localStorage.setItem(key + 'font', String(font));
+      };
+    }
+    reflow();
+  }
+  setFont(font);
+  let split = 0;
+  const layoutKey = () => key + (small.matches ? 'height' : 'width');
+  function layout(n: number) {
+    const mobile = small.matches;
+    const min = mobile ? 22 : 30,
+      max = mobile ? 80 : 56;
+    split = Math.round(Math.max(min, Math.min(max, n)));
+    divider.setAttribute('aria-orientation', mobile ? 'horizontal' : 'vertical');
+    divider.setAttribute('aria-valuemin', String(min));
+    divider.setAttribute('aria-valuemax', String(max));
+    divider.setAttribute('aria-valuenow', String(split));
+    pages.style.setProperty('--pad', split + '%');
+  }
+  const restore = () => layout(Number(localStorage.getItem(layoutKey())) || (small.matches ? 32 : 42));
+  restore();
+  small.addEventListener('change', restore);
+  let previousWidth = 0;
+  const observer = new ResizeObserver(([entry]) => {
+    const width = entry.contentRect.width;
+    if (width && previousWidth !== width) reflow();
+    previousWidth = width;
+  });
+  observer.observe(book.querySelector('main')!);
+  divider.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    divider.setPointerCapture(e.pointerId);
+    const rect = pages.getBoundingClientRect();
+    const start = split;
+    divider.onpointermove = (move) => {
+      const delta = small.matches ? (move.clientY - e.clientY) / rect.height : (e.clientX - move.clientX) / rect.width;
+      layout(start + 100 * delta);
+    };
+  };
+  divider.onlostpointercapture = () => {
+    divider.onpointermove = null;
+    localStorage.setItem(layoutKey(), String(split));
+  };
+  divider.onkeydown = (e) => {
+    const keys = small.matches ? ['ArrowUp', 'ArrowDown'] : ['ArrowRight', 'ArrowLeft'];
+    if (!keys.includes(e.key)) return;
+    e.preventDefault();
+    layout(split + (keys[0] === e.key ? -4 : 4));
+    localStorage.setItem(layoutKey(), String(split));
+  };
+  let restoreNote: (() => void) | undefined;
+  let timerEnded = false;
+  // Move the actual field so expanding preserves the note and its edit history.
+  function expand(field: HTMLTextAreaElement) {
+    const task = item(field);
+    const scroller = small.matches ? pages : book.querySelector('main')!;
+    const scroll = scroller.scrollTop;
+    const place = document.createComment('note');
+    field.replaceWith(place);
+    writer.querySelector('h3')!.textContent = task?.title ?? t('Scratchpad');
+    writer.append(field);
+    if (task)
+      field.oninput = () => {
+        task.notes = field.value;
+        save();
+      };
+    writer.hidden = false;
+    book.classList.add('expanded');
+    back.textContent = t('Back');
+    field.focus();
+    restoreNote = () => {
+      restoreNote = undefined;
+      if (task) field.oninput = null;
+      place.replaceWith(field);
+      writer.hidden = true;
+      book.classList.remove('expanded');
+      back.textContent = t('Done');
+      field.focus({ preventScroll: true });
+      if (timerEnded) {
+        timerEnded = false;
+        book.dispatchEvent(new Event('timerend'));
+      } else {
+        reflow();
+        scroller.scrollTop = scroll;
+      }
+    };
+  }
+  book.querySelector<HTMLButtonElement>('aside [data-expand]')!.onclick = () => expand(pad);
   const close = () => {
+    if (restoreNote) return restoreNote();
+    observer.disconnect();
+    small.removeEventListener('change', restore);
     book.close();
     book.remove();
     a.refresh();
   };
-  book.querySelector<HTMLButtonElement>('[data-close]')!.onclick = close;
+  back.onclick = close;
   book.oncancel = (e) => {
     e.preventDefault();
     if (container.childElementCount) container.querySelector<HTMLButtonElement>('.close')?.click();
@@ -97,9 +224,11 @@ export function notebook(
       locked ? 'readonly' : ''
     }></textarea>
     ${meta.length ? `<small>${esc(meta.join(' · '))}</small>` : ''}
-    <textarea class="entry-note" rows="1" maxlength="12000" aria-label="${t('Task notes')}" placeholder="${t(
-      'Add notes…'
-    )}"></textarea></div>
+    </div><div class="note-line"><textarea class="entry-note" rows="1" maxlength="12000" aria-label="${t(
+      'Task notes'
+    )}" placeholder="${t('Add notes…')}"></textarea><button data-expand aria-label="${t('Expand note')}" title="${t(
+      'Expand note'
+    )}">${expandIcon}</button></div>
     ${locked ? '' : `<button data-op="edit">${t('Details')}</button>`}</article>`;
   }
   function item(el: HTMLElement) {
@@ -140,8 +269,8 @@ export function notebook(
     for (const el of entries.querySelectorAll('textarea')) {
       const x = item(el);
       el.value = (el.matches('.entry-title') ? x?.title : x?.notes) ?? '';
-      if (el.offsetWidth) resize(el);
     }
+    reflow();
     const past = entries.querySelector('details');
     if (past)
       past.ontoggle = () => {
@@ -187,13 +316,14 @@ export function notebook(
       e.target.matches('.entry-title')
     ) {
       e.preventDefault();
-      e.target.parentElement?.querySelector<HTMLTextAreaElement>('.entry-note')?.focus();
+      e.target.closest('article')?.querySelector<HTMLTextAreaElement>('.entry-note')?.focus();
     }
   };
   entries.onclick = (e) => {
     const button = (e.target as HTMLElement).closest('button');
     if (!button) return;
     const x = item(button);
+    if (button.hasAttribute('data-expand')) return expand(button.parentElement!.querySelector('textarea')!);
     if (!x || x.done || s.focus?.taskId === x.id) return;
     switch (button.dataset.op) {
       case 'edit':
@@ -215,6 +345,10 @@ export function notebook(
     draw();
   };
   book.addEventListener('timerend', () => {
+    if (restoreNote) {
+      timerEnded = true;
+      return;
+    }
     const focused = document.activeElement;
     const id = focused instanceof HTMLTextAreaElement ? item(focused)?.id : undefined;
     const pos = id ? (focused as HTMLTextAreaElement).selectionStart : 0;

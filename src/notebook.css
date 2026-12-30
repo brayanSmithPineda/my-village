@@ -16,12 +16,14 @@
   justify-content: space-between;
 }
 .notebook {
-  color: #263747;
+  --rule: calc(var(--writing-size) * 1.65);
+  font-family: ui-rounded, 'Avenir Next', system-ui, sans-serif;
+  color: #203249;
   background: #fffdf6;
   border: 0;
   padding: 0;
-  width: min(960px, 96vw);
-  height: min(800px, 92dvh);
+  width: min(1120px, 96vw);
+  height: min(900px, 92dvh);
   max-width: 100%;
   max-height: 100dvh;
   border-radius: 22px;
@@ -39,7 +41,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 26px;
+  padding: 16px 26px;
+  gap: 12px;
   background: #172841;
   color: white;
 }
@@ -49,7 +52,7 @@
 .notebook aside label {
   font-size: 12px;
   letter-spacing: 0.09em;
-  font-weight: 750;
+  font-weight: 700;
   text-transform: uppercase;
 }
 .notebook header small {
@@ -65,7 +68,7 @@
 }
 .notebook .pages {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 0 var(--pad);
   min-height: 0;
   flex: 1;
 }
@@ -76,7 +79,7 @@
   min-width: 0;
 }
 .notebook aside {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1;
   display: flex;
   flex-direction: column;
@@ -95,8 +98,9 @@
   width: 100%;
   padding: 0;
   min-width: 0;
-  font-size: 16px;
-  line-height: 26px;
+  font-size: var(--writing-size);
+  font-weight: 550;
+  line-height: var(--rule);
   resize: none;
   border-radius: 4px;
 }
@@ -106,13 +110,12 @@
 }
 .notebook .pages ::placeholder {
   color: #747877;
-  font-weight: 400;
+  font-weight: 500;
 }
 .notebook #scratch {
   margin-top: 14px;
   flex: 1;
-  min-height: 90px;
-  background: repeating-linear-gradient(transparent 0 25px, #e9dcb7 25px 26px);
+  min-height: 0;
 }
 .notebook .pages form {
   display: flex;
@@ -127,7 +130,7 @@
   padding: 5px 11px;
 }
 .notebook .pages [type='search'] {
-  font-size: 14px;
+  font-size: 16px;
   margin: 12px 0;
   background: #eeeede;
   padding: 5px 12px;
@@ -136,7 +139,7 @@
 .notebook h3,
 .notebook summary,
 .notebook .entries p {
-  margin: 22px 0 6px;
+  margin: 10px 0 6px;
   color: #316c69;
 }
 .notebook summary {
@@ -146,8 +149,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
-  gap: 10px;
-  padding: 12px 0;
+  gap: 3px 10px;
+  padding: 14px 0;
   border-bottom: 1px solid #e2dfd4;
 }
 .notebook article small {
@@ -155,11 +158,11 @@
   overflow-wrap: anywhere;
 }
 .notebook article .entry-title {
-  font-weight: 650;
+  font-weight: 700;
 }
 .notebook article .entry-note {
   max-height: 240px;
-  color: #4b6170;
+  color: #394d5b;
 }
 .notebook article button {
   color: #256660;
@@ -172,6 +175,7 @@
   border-radius: 9px;
   width: 26px;
   min-height: 26px;
+  margin-top: 3px;
   padding: 0;
   position: relative;
 }
@@ -197,6 +201,8 @@
   background: #f3eddd;
 }
 .notebook [data-editor] {
+  position: relative;
+  z-index: 2;
   color: var(--text);
 }
 @media (max-width: 680px) {
@@ -225,9 +231,177 @@
   }
   .notebook #scratch {
     margin-top: 6px;
-    min-height: 78px;
+    min-height: 0;
   }
   .notebook footer {
     padding-bottom: max(5px, env(safe-area-inset-bottom));
+  }
+}
+.notebook .reading-size {
+  margin-left: auto;
+  display: flex;
+  border-radius: 12px;
+  background: #ffffff18;
+}
+.notebook .reading-size button {
+  color: #fff;
+  background: transparent;
+  padding: 0;
+  min-height: 42px;
+  min-width: 46px;
+  font-size: 16px;
+}
+.notebook .reading-size button + button {
+  font-size: 20px;
+  border-left: 1px solid #ffffff35;
+  border-radius: 0;
+}
+.notebook .divider {
+  grid-area: 1/2;
+  position: relative;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+  width: 22px;
+  margin-left: -11px;
+  display: grid;
+  place-items: center;
+}
+.notebook .divider:after {
+  content: '';
+  background: #938871;
+  width: 5px;
+  height: 50px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px #fffdf6;
+}
+.notebook .divider:is(:focus, :hover):after {
+  background: #20675f;
+}
+.notebook .pad-head,
+.notebook [data-expand],
+.notebook .note-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.notebook [data-expand] {
+  color: #305f59;
+  border: 1px solid #2f695d40;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 38px;
+  padding: 5px 10px;
+  background: #ffffff70;
+}
+.notebook .note-line {
+  grid-column: 2/-1;
+  align-items: flex-start;
+}
+.notebook .note-line button {
+  min-width: 36px;
+  justify-content: center;
+  padding: 0;
+  min-height: 34px;
+  border: none;
+  background: none;
+}
+.notebook article [data-op='edit'] {
+  grid-area: 1/3;
+  font-size: 14px;
+}
+.notebook article:focus-within {
+  border-color: #30746f;
+}
+.notebook #scratch,
+.notebook .writing textarea {
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--rule) - 1px),
+    #ddcfab calc(var(--rule) - 1px) var(--rule)
+  );
+  background-attachment: local;
+  color: #433929;
+  caret-color: #196258;
+}
+.notebook.expanded {
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+}
+.notebook.expanded .pages {
+  display: none;
+}
+.notebook .writing:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: clamp(12px, 3vw, 40px);
+  width: min(100%, 960px);
+  margin: auto;
+}
+.notebook .writing h3 {
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  flex: none;
+}
+.notebook .writing textarea {
+  flex: 1;
+  min-height: 0;
+  font-size: var(--writing-size);
+  font-weight: 550;
+  line-height: var(--rule);
+  border: 0;
+  resize: none;
+  margin-top: 14px;
+  padding: 0;
+  outline: none;
+}
+.notebook .writing textarea:focus-visible {
+  box-shadow: -3px 0 #429889;
+  outline-offset: 4px;
+  padding-left: 10px;
+}
+@media (max-width: 680px) {
+  .notebook header {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .notebook header small {
+    display: none;
+  }
+  .notebook header button {
+    padding: 10px;
+  }
+  .notebook .reading-size button {
+    min-width: 40px;
+  }
+  .notebook aside {
+    height: var(--pad);
+    min-height: 136px;
+    border-bottom: 1px solid #ebdfbf;
+    padding-block: 8px 14px;
+  }
+  .notebook .divider {
+    cursor: row-resize;
+    width: 100%;
+    margin: -11px 0;
+    height: 22px;
+  }
+  .notebook .divider:after {
+    width: 50px;
+    height: 5px;
+  }
+  .notebook .pages {
+    height: 0;
+  }
+  .notebook article {
+    column-gap: 7px;
   }
 }

@@ -1,5 +1,10 @@
 export const es: Record<string, string> = {
   "Could not save. Check device storage.": "No se pudo guardar. Revisa el almacenamiento.",
+  'Larger text': 'Aumentar texto',
+  'Smaller text': 'Reducir texto',
+  'Resize scratchpad': 'Ajustar bloc de notas',
+  'Expand note': 'Ampliar nota',
+  Expand: 'Ampliar',
   Notebook: 'Cuaderno',
   Scratchpad: 'Bloc de notas',
   'Task notes': 'Notas de la tarea',
