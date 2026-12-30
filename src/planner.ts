@@ -1,3 +1,4 @@
+import { installLists, renderChecks } from './noteLists';
 import { dateKey, esc, type State } from './store';
 import { localize, language, goalText, t } from './i18n';
 import { agenda, type Task } from './tasks';
@@ -203,7 +204,7 @@ function editor(
   host.innerHTML = `<div class="modal"><form class="sheet todo-edit" role="dialog" aria-modal="true">
    <button type="button" class="close" aria-label="Close">✕</button><h3>${existing ? 'Edit task' : 'New task'}</h3>
    <label>Task name<input name="title" required maxlength="120" value="${esc(x.title)}"></label>
-   <label>Task notes<textarea name="notes" rows="3" maxlength="12000">${esc(x.notes ?? '')}</textarea></label>
+   <label for="task-note-editor">Task notes</label><textarea id="task-note-editor" name="notes" rows="3" maxlength="12000">${esc(x.notes ?? '')}</textarea>
    <label>Due date<input name="due" type="date" required min="${today}" value="${
     x.due < today ? today : esc(x.due)
   }"></label>
@@ -252,6 +253,8 @@ function editor(
     ));
   hint();
   edit.oninput = hint;
+  renderChecks(edit.querySelector('textarea')!);
+  installLists(edit);
   localize(host);
   const close = () => modal.remove();
   modal.onclick = (e) => {

@@ -1,3 +1,5 @@
+import { installLists, renderChecks } from './noteLists';
+import { keyGuide } from './noteKeys';
 import { dateKey, esc, type State } from './store';
 import { agenda, type Task } from './tasks';
 import { goalText, language, t } from './i18n';
@@ -30,7 +32,7 @@ export function notebook(
       <aside><div class="pad-head"><label for="scratch">${t('Scratchpad')}</label>
       <button data-expand>${expandIcon}${t('Expand')}</button></div>
       <textarea id="scratch" maxlength="30000" placeholder="${t(
-        'Ideas, links, things to remember…'
+        'Write a note or type / for lists…'
       )}"></textarea></aside>
       <div class="divider" role="separator" tabindex="0" aria-label="${t('Resize scratchpad')}" title="${t(
     'Resize scratchpad'
@@ -40,7 +42,7 @@ export function notebook(
   )}"><button aria-label="${t('Add task')}">＋</button></form>
       <input type="search" placeholder="${t('Search tasks and notes')}" aria-label="${t('Search tasks and notes')}">
       <div class="entries"></div></main>
-    </div><section class="writing" hidden><h3></h3></section><footer role="status"></footer><div data-editor></div>`;
+    </div><section class="writing" hidden><h3></h3></section><footer>${keyGuide()}<span role="status"></span></footer><div data-editor></div>`;
   host.onclick = host.onsubmit = host.onchange = null;
   host.replaceChildren(book);
   const entries = book.querySelector<HTMLElement>('.entries')!;
@@ -50,7 +52,9 @@ export function notebook(
   const title = form.querySelector('input')!;
   const pad = book.querySelector('textarea')!;
   pad.value = s.scratchpad ?? '';
-  const status = book.querySelector('footer')!;
+  const status = book.querySelector('[role=status]')!;
+  installLists(book);
+  renderChecks(pad);
   function save() {
     try {
       a.persist();
@@ -147,9 +151,10 @@ export function notebook(
     const scroller = small.matches ? pages : book.querySelector('main')!;
     const scroll = scroller.scrollTop;
     const place = document.createComment('note');
-    field.replaceWith(place);
+    const wrap = field.parentElement!;
+    wrap.replaceWith(place);
     writer.querySelector('h3')!.textContent = task?.title ?? t('Scratchpad');
-    writer.append(field);
+    writer.append(wrap);
     if (task)
       field.oninput = () => {
         task.notes = field.value;
@@ -162,7 +167,7 @@ export function notebook(
     restoreNote = () => {
       restoreNote = undefined;
       if (task) field.oninput = null;
-      place.replaceWith(field);
+      place.replaceWith(wrap);
       writer.hidden = true;
       book.classList.remove('expanded');
       back.textContent = t('Done');
@@ -226,7 +231,7 @@ export function notebook(
     ${meta.length ? `<small>${esc(meta.join(' · '))}</small>` : ''}
     </div><div class="note-line"><textarea class="entry-note" rows="1" maxlength="12000" aria-label="${t(
       'Task notes'
-    )}" placeholder="${t('Add notes…')}"></textarea><button data-expand aria-label="${t('Expand note')}" title="${t(
+    )}" placeholder="${t('Add notes or type /…')}"></textarea><button data-expand aria-label="${t('Expand note')}" title="${t(
       'Expand note'
     )}">${expandIcon}</button></div>
     ${locked ? '' : `<button data-op="edit">${t('Details')}</button>`}</article>`;
@@ -270,6 +275,7 @@ export function notebook(
       const x = item(el);
       el.value = (el.matches('.entry-title') ? x?.title : x?.notes) ?? '';
     }
+    for (const note of entries.querySelectorAll<HTMLTextAreaElement>('.entry-note')) renderChecks(note);
     reflow();
     const past = entries.querySelector('details');
     if (past)
@@ -292,7 +298,8 @@ export function notebook(
     title.focus();
   };
   entries.oninput = (e) => {
-    const el = e.target as HTMLTextAreaElement;
+    const el = e.target;
+    if (!(el instanceof HTMLTextAreaElement)) return;
     const x = item(el);
     if (!x) return;
     resize(el);

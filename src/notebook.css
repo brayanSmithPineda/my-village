@@ -405,3 +405,174 @@
     column-gap: 7px;
   }
 }
+.notebook footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-block: 2px max(2px, env(safe-area-inset-bottom));
+}
+.notebook .keys-toggle {
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  padding: 7px 0;
+}
+#note-keys {
+  width: min(410px, 92vw);
+  max-height: 85dvh;
+  overflow: auto;
+  background: #fffdf6;
+  color: #203249;
+  border: 1px solid #ebdfbf;
+  border-radius: 18px;
+  box-shadow: 0 10px 50px #10244044;
+  text-align: left;
+  padding: 20px;
+  font-size: 17px;
+}
+#note-keys button {
+  float: right;
+  width: 36px;
+  height: 36px;
+}
+#note-keys p {
+  margin-top: 14px;
+  font-size: 15px;
+}
+#note-keys kbd {
+  display: block;
+  font: 700 14px system-ui;
+  color: #20675f;
+  margin-bottom: 2px;
+}
+#note-keys::backdrop {
+  background: #10244055;
+}
+:is(.notebook, .modal) .note-wrap {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+}
+.notebook :is(aside, .writing) .note-wrap {
+  margin-top: 12px;
+}
+:is(.notebook, .modal) .note-wrap :is(#scratch, textarea) {
+  margin: 0;
+  min-width: 0;
+  scrollbar-width: none;
+}
+.notebook .writing textarea:focus-visible {
+  padding-left: 0;
+  box-shadow: -5px 0 #429889;
+}
+:is(.notebook, .modal) .checks,
+:is(.notebook, .modal) .note-probe {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  color: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-size: var(--writing-size);
+  font-weight: 550;
+  line-height: var(--rule);
+}
+:is(.notebook, .modal) .note-probe {
+  bottom: auto;
+  visibility: hidden;
+}
+:is(.notebook, .modal) .checks span {
+  position: relative;
+}
+:is(.notebook, .modal) .checks input[type='checkbox'] {
+  pointer-events: auto;
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  background: #fffdf6;
+  appearance: none;
+  border: 2px solid #38776c;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: var(--writing-size);
+}
+:is(.notebook, .modal) .checks input:checked {
+  background: #236e62;
+  color: white;
+}
+:is(.notebook, .modal) .checks input:checked:after {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font: 700 0.76em/1 system-ui;
+}
+:is(.notebook, .modal) .note-commands {
+  position: fixed;
+  z-index: 4;
+  background: #fffefa;
+  color: #203249;
+  padding: 5px;
+  border: 1px solid #dedbcc;
+  border-radius: 14px;
+  box-shadow: 0 6px 30px #14294435;
+  width: min(310px, 95vw);
+}
+:is(.notebook, .modal) .note-commands button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  font-size: 15px;
+  text-align: left;
+  width: 100%;
+  padding: 11px 9px;
+  border-radius: 9px;
+}
+:is(.notebook, .modal) .note-commands b {
+  width: 20px;
+  color: #20675f;
+  font-size: 18px;
+}
+:is(.notebook, .modal) .note-commands small {
+  margin-left: auto;
+  color: #4c6368;
+}
+:is(.notebook, .modal) .note-commands [aria-selected='true'],
+:is(.notebook, .modal) .note-commands button:hover {
+  background: #e1efe7;
+}
+.notebook .writing .note-wrap textarea {
+  height: 100% !important;
+}
+
+.todo-edit {
+  --writing-size: 16px;
+  --rule: 26px;
+}
+.todo-edit .note-wrap textarea {
+  font-size: var(--writing-size);
+  font-weight: 550;
+  line-height: var(--rule);
+}
+.todo-edit .note-wrap .checks,
+.todo-edit .note-wrap .note-probe {
+  inset: 12px 13px;
+}
+.todo-edit .note-wrap .note-probe {
+  bottom: auto;
+}
+.todo-edit .note-wrap .checks input[type='checkbox'] {
+  padding: 0;
+}
+.modal .note-commands {
+  color: #203249;
+}
