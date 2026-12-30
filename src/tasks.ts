@@ -4,6 +4,7 @@ export type Task = {
   id: string;
   title: string;
   due: string;
+  notes?: string;
   goal?: string;
   minutes?: number;
   priority?: boolean;

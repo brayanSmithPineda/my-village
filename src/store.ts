@@ -27,6 +27,7 @@ export type State = {
   yearLetters?: Record<number,{body:string;sealed:boolean}>;
   visionYear?:number;
   goals?: import("./goals").Goal[];
+  scratchpad?: string;
   weeklyNotes?: Record<string,string>;
   tasks?: import('./tasks').Task[];
   taskNights?: { day: string; buddy?: Pet }[];

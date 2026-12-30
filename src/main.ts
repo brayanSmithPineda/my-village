@@ -160,12 +160,18 @@ function showCity() {
   }
 
   city.onPetTap = petTap;
+  const openBook = params.get('open') === 'notebook';
+  if (openBook && !state.focus) {
+    showTasks();
+    collapsed = false;
+  }
   refresh();
   if (!state.pet) adopt();
-  else if (params.get('open') === 'reminders') {
+  else if (openBook || params.get('open') === 'reminders') {
     params.delete('open');
     history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
-    reminderSheet(document.getElementById('modals')!);
+    if (openBook) document.querySelector<HTMLButtonElement>('[data-notebook]')?.click();
+    else reminderSheet(document.getElementById('modals')!);
   }
 }
 
@@ -312,6 +318,7 @@ function finishFocus(pause = false, early = false) {
   }
   persist();
   refresh();
+  document.querySelector('.notebook')?.dispatchEvent(new Event('timerend'));
   // Returning to a long-expired timer should credit the work without ringing an old alarm.
   if (night) campfire(document.getElementById('modals')!, state);
   if (session?.done && goal && now - deadline < 60000) completeAlerts(!!task && taskFinished(task));
@@ -681,6 +688,7 @@ function refresh() {
         ),
       editPet: adopt,
       plan,
+      persist,
       work: workTask,
       taskTimer,
       endFocus: finishFocus,

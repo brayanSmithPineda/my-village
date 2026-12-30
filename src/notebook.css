@@ -1,0 +1,233 @@
+.todo-tabs [data-notebook],
+.focus-notebook {
+  color: var(--accent);
+  font-size: 14px;
+}
+.panel.focus .focus-notebook {
+  white-space: nowrap;
+  background: #334362;
+  border-radius: 10px;
+  padding: 7px 12px;
+}
+.focus-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.notebook {
+  color: #263747;
+  background: #fffdf6;
+  border: 0;
+  padding: 0;
+  width: min(960px, 96vw);
+  height: min(800px, 92dvh);
+  max-width: 100%;
+  max-height: 100dvh;
+  border-radius: 22px;
+  box-shadow: 0 24px 85px #08112766;
+}
+.notebook[open] {
+  display: flex;
+  flex-direction: column;
+}
+.notebook::backdrop {
+  background: #09142899;
+  backdrop-filter: blur(5px);
+}
+.notebook header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 26px;
+  background: #172841;
+  color: white;
+}
+.notebook header small,
+.notebook h3,
+.notebook summary,
+.notebook aside label {
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+.notebook header small {
+  color: #ffcf69;
+}
+.notebook header button,
+.notebook .pages form button {
+  background: #ffca54;
+  color: #192637;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 12px;
+}
+.notebook .pages {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.notebook main,
+.notebook aside {
+  padding: 24px;
+  overflow: auto;
+  min-width: 0;
+}
+.notebook aside {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  background: #fff5d9;
+  border-left: 1px solid #ebdfbf;
+  color: #76582a;
+}
+.notebook main {
+  grid-column: 1;
+  grid-row: 1;
+}
+.notebook .pages :is(input, textarea) {
+  border: 0;
+  background: transparent;
+  display: block;
+  width: 100%;
+  padding: 0;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 26px;
+  resize: none;
+  border-radius: 4px;
+}
+.notebook .pages :focus-visible {
+  outline: 2px solid #317975;
+  outline-offset: 2px;
+}
+.notebook .pages ::placeholder {
+  color: #747877;
+  font-weight: 400;
+}
+.notebook #scratch {
+  margin-top: 14px;
+  flex: 1;
+  min-height: 90px;
+  background: repeating-linear-gradient(transparent 0 25px, #e9dcb7 25px 26px);
+}
+.notebook .pages form {
+  display: flex;
+  gap: 10px;
+  padding: 5px 5px 5px 14px;
+  border: 1px solid #c4c8bc;
+  background: white;
+  border-radius: 15px;
+}
+.notebook .pages form button {
+  font-size: 22px;
+  padding: 5px 11px;
+}
+.notebook .pages [type='search'] {
+  font-size: 14px;
+  margin: 12px 0;
+  background: #eeeede;
+  padding: 5px 12px;
+  border-radius: 10px;
+}
+.notebook h3,
+.notebook summary,
+.notebook .entries p {
+  margin: 22px 0 6px;
+  color: #316c69;
+}
+.notebook summary {
+  cursor: pointer;
+}
+.notebook article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e2dfd4;
+}
+.notebook article small {
+  color: #79603c;
+  overflow-wrap: anywhere;
+}
+.notebook article .entry-title {
+  font-weight: 650;
+}
+.notebook article .entry-note {
+  max-height: 240px;
+  color: #4b6170;
+}
+.notebook article button {
+  color: #256660;
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 34px;
+}
+.notebook .mark {
+  border: 2px solid #78a099;
+  border-radius: 9px;
+  width: 26px;
+  min-height: 26px;
+  padding: 0;
+  position: relative;
+}
+.notebook .mark:before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.notebook article button:hover {
+  background: #e1efe7;
+  border-radius: 9px;
+}
+.notebook .finished .entry-title {
+  text-decoration: line-through;
+  color: #647572;
+}
+.notebook footer {
+  min-height: 28px;
+  text-align: right;
+  padding: 5px 24px;
+  color: #326663;
+  font-size: 12px;
+  background: #f3eddd;
+}
+.notebook [data-editor] {
+  color: var(--text);
+}
+@media (max-width: 680px) {
+  .todo-tabs button {
+    font-size: 13px;
+  }
+  .notebook {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .notebook header {
+    padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+  }
+  .notebook h2 {
+    font-size: 21px;
+  }
+  .notebook .pages {
+    display: block;
+    overflow: auto;
+  }
+  .notebook aside,
+  .notebook main {
+    padding: 14px;
+    overflow: visible;
+  }
+  .notebook #scratch {
+    margin-top: 6px;
+    min-height: 78px;
+  }
+  .notebook footer {
+    padding-bottom: max(5px, env(safe-area-inset-bottom));
+  }
+}
