@@ -183,7 +183,8 @@ export function reminderSheet(host: HTMLElement) {
  <h3 id="task-notices">${t('Task reminders')}</h3>
  <p class="muted small">${t('Get notifications on this device, even while you work in another app.')}</p>
  ${check('enabled', 'Allow task notifications')}
- <p class="small" data-permission></p>
+ <p class="small" data-permission aria-live="polite"></p>
+ <button class="ghost" data-recheck hidden>${t('Check again')}</button>
  <div data-options>
  ${check('pending', 'Pending and overdue tasks')}
  <div data-schedule>
@@ -204,40 +205,56 @@ export function reminderSheet(host: HTMLElement) {
   const status = modal.querySelector<HTMLElement>('[role=status]')!;
   const test = modal.querySelector<HTMLButtonElement>('[data-test-reminder]')!;
   const enable = modal.querySelector<HTMLInputElement>('[name=enabled]')!;
+  const retry = modal.querySelector<HTMLButtonElement>('[data-recheck]')!;
+  const hint = modal.querySelector<HTMLElement>('[data-permission]')!;
   const blocked = () =>
-    t('Allow notifications in your browser settings.') +
-    ' ' +
-    t('In Chrome, open site controls beside the address, allow Notifications, then reload this page.');
+    t(
+      'Your browser blocked notifications. In Chrome, click the site controls beside the address, open Site settings and set Notifications to Allow. Then check again.'
+    );
   const unavailable = () => t('Notifications unavailable on this device.');
+  let request = 0;
+  let waiting = false;
   function sync() {
+    const denied = supported() && Notification.permission === 'denied';
+    if (!granted()) p.enabled = false;
+    const hideControl = denied || !supported();
+    enable.closest('label')!.hidden = hideControl;
+    retry.hidden = !denied;
     modal.querySelector<HTMLElement>('[data-options]')!.hidden = !p.enabled;
     modal.querySelector<HTMLElement>('[data-schedule]')!.hidden = !p.pending;
     test.disabled = !p.enabled;
-    enable.checked = p.enabled;
-    modal.querySelector<HTMLElement>('[data-permission]')!.textContent =
-      !supported() || Notification.permission === 'denied'
-        ? ''
-        : !granted()
-        ? prompt()
-        : p.enabled
-        ? t('Browser permission granted. Use Test notification to check for a banner.')
-        : t('Browser permission granted. Task reminders are off.');
+    enable.checked = waiting || p.enabled;
+    hint.textContent = !supported()
+      ? unavailable()
+      : denied
+      ? blocked()
+      : waiting
+      ? t('Waiting for permission. Choose Allow beside the address bar or uncheck to cancel.')
+      : !granted()
+      ? prompt()
+      : p.enabled
+      ? t('Browser permission granted. Use Test notification to check for a banner.')
+      : t('Browser permission granted. Task reminders are off.');
   }
   sync();
-  if (!supported()) {
-    enable.disabled = true;
-    status.textContent = unavailable();
-  } else if (Notification.permission === 'denied') status.textContent = blocked();
+  retry.onclick = () => {
+    sync();
+    status.textContent = retry.hidden
+      ? ''
+      : t('Still blocked. Check the permission for this site in this browser profile.');
+    if (retry.hidden) enable.focus();
+  };
   modal.onclick = async (e) => {
     const el = e.target as HTMLElement;
     if (el === modal || el.closest('.close,[data-dismiss]')) {
+      request++;
       modal.remove();
       return;
     }
     if (el === test) {
       try {
         if (!granted()) {
-          status.textContent = blocked();
+          sync();
           return;
         }
         await show({ kind: 'test', id: 'test', body: t('Reminders are on. Click to see your tasks.') });
@@ -254,26 +271,25 @@ export function reminderSheet(host: HTMLElement) {
     const name = input.name;
     status.textContent = '';
     if (name === 'enabled') {
+      const current = ++request;
       p.enabled = false;
-      if (input.checked) {
-        enable.disabled = true;
+      waiting = input.checked;
+      if (waiting) {
+        sync();
         try {
-          if (granted() || (await Notification.requestPermission()) === 'granted') {
-            if (navigator.serviceWorker) {
-              try {
-                await navigator.serviceWorker.register('/timer-worker.js');
-                await navigator.serviceWorker.ready;
-              } catch {
-                if (typeof Notification !== 'function') throw new Error('No notification method');
-              }
-            }
+          const allowed = granted() || (await Notification.requestPermission()) === 'granted';
+          if (current !== request || !modal.isConnected) return;
+          if (allowed) {
             p.enabled = true;
-            status.textContent = '';
-          } else if (Notification.permission === 'denied') status.textContent = blocked();
+            // Worker activation must never lock the control. Desktop notifications
+            // can use the fallback while registration finishes.
+            navigator.serviceWorker?.register('/timer-worker.js').catch(() => {});
+          }
         } catch {
+          if (current !== request) return;
           status.textContent = unavailable();
         }
-        enable.disabled = false;
+        waiting = false;
       }
     } else if (name === 'time') {
       if (input.validity.valid && input.value) p.time = input.value;

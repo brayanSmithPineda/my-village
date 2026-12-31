@@ -992,3 +992,8 @@ html:lang(es) .panel.focus .focus-seed strong {display:block;margin:0}
 .reminders .actions {display:grid;grid-template-columns:1.6fr 1fr;gap:8px}
 .reminders .actions button{padding:8px;font-size:14px}
 .reminders input[type=time]{flex-shrink:0;max-width:55%}
+
+.reminders [hidden]{display:none}
+.reminders [data-permission]{margin:8px 0 12px;line-height:1.45;color:#ffdb83}
+.reminders [data-recheck]{width:100%;color:var(--text)}
+.reminders .alert-toggle,.reminders input[type=checkbox]{cursor:pointer}

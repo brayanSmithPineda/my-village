@@ -41,6 +41,7 @@ try {
       await p.waitForSelector('.reminders');
       assert.equal(await p.isChecked('.reminders [name=enabled]'), false);
       await click('.reminders [name=enabled]');
+      await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
       await click('[data-test-reminder]');
       await p.waitForTimeout(400);
       const notices = await p.evaluate(async () =>
@@ -122,10 +123,15 @@ try {
   const p = await blocked.newPage();
   await p.goto(origin + '/?2d&open=reminders&lang=en');
   for (const sel of ['.pp-name button', '[data-choice="0"]', '[data-enter]']) await p.click(sel);
+  assert.ok(await p.isHidden('.reminders [name=enabled]'));
+  await p.click('[data-recheck]');
+  assert.match(await p.innerText('.reminders [role=status]'), /Still blocked/);
+  await blocked.grantPermissions(['notifications'], { origin });
+  await p.click('[data-recheck]');
   await p.click('.reminders [name=enabled]');
-  await p.waitForFunction(() => !document.querySelector('.reminders [name=enabled]').disabled);
-  assert.equal(await p.isChecked('.reminders [name=enabled]'), false);
-  assert.match(await p.innerText('.reminders [role=status]'), /Allow notifications/);
+  assert.ok(await p.isEnabled('[data-test-reminder]'));
+  await p.click('.reminders [name=enabled]');
+  assert.ok(await p.isDisabled('[data-test-reminder]'));
   await blocked.close();
   console.log('Denied permission passed');
 } finally {
