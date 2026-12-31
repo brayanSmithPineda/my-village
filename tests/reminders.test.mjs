@@ -34,11 +34,15 @@ test('pending reminders are opt-in and hide names and exclude completed or futur
   s.tasks.push({ id: 'x', title: 'Yesterday', due: '2026-12-28' });
   assert.match(reminder(s, { ...prefs, titles: true }, at(9)).body, /Yesterday/);
 });
-test('reminder windows expire and optional repeats stop before 8 PM', () => {
+test('late opens catch up only the latest slot and respect quiet hours', () => {
   const s = example(),
     repeat = { ...prefs, repeat: true };
-  assert.equal(reminder(s, prefs, at(10)), undefined);
-  assert.equal(reminder(s, prefs, at(13)), undefined);
+  assert.equal(reminder(s, prefs, at(14, 28)).id, reminder(s, prefs, at(9)).id);
+  assert.equal(reminder(s, prefs, at(20)), undefined);
+  assert.equal(reminder(s, repeat, at(14, 28)).id, reminder(s, repeat, at(13)).id);
+  assert.ok(reminder(s, { ...prefs, time: '21:00' }, at(21, 15)));
+  assert.equal(reminder(s, { ...prefs, time: '21:00' }, at(22)), undefined);
+  assert.equal(reminder(s, prefs, at(13)).id, reminder(s, prefs, at(9)).id);
   assert.notEqual(reminder(s, repeat, at(9)).id, reminder(s, repeat, at(13)).id);
   assert.ok(reminder(s, repeat, at(17)));
   assert.equal(reminder(s, repeat, at(21)), undefined);

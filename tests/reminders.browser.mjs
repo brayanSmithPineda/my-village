@@ -69,14 +69,28 @@ try {
       for (const tab of [p, other])
         await tab.evaluate(() => {
           window.banners = [];
-          ServiceWorkerRegistration.prototype.showNotification = async (title, opts) => window.banners.push(opts);
+          const show = ServiceWorkerRegistration.prototype.showNotification;
+          ServiceWorkerRegistration.prototype.showNotification = function (title, opts) {
+            window.banners.push(opts);
+            return show.call(this, title, opts);
+          };
         });
       const banners = () => p.evaluate(() => window.banners);
-      await step(60);
+      // Exercise the real service worker for all notifications.
+      await step(5 * 3600 + 60);
+      await p.waitForFunction(async () =>
+        (await (await navigator.serviceWorker.ready).getNotifications()).some((n) => n.tag === 'village-task-pending')
+      );
+      const scheduled = await p.evaluate(async () =>
+        (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.tag, n.body, n.renotify])
+      );
+      assert.equal(scheduled.length, 1);
+      assert.doesNotMatch(scheduled[0][1], /Private/);
+      assert.ok(scheduled[0][2]);
+      console.log('Real scheduled reminder', scheduled);
       await step(45);
       const both = [...(await banners()), ...(await other.evaluate(() => window.banners))];
       assert.equal(both.length, 1);
-      assert.doesNotMatch(both[0].body, /Private/);
       await other.close();
       await p.evaluate(() => (window.banners = []));
       await p.evaluate(() =>

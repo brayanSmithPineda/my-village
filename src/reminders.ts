@@ -48,7 +48,9 @@ export function reminder(s: State, p: Settings, now: Date): Notice | undefined {
   if (minute < start) return;
   const slot = p.repeat ? Math.floor((minute - start) / 240) : 0;
   const scheduled = start + slot * 240;
-  if (minute - scheduled >= 60 || (slot > 0 && minute >= 1200)) return;
+  // Catch up once on a late open or wake, without replaying missed slots.
+  // Explicit evening reminders still get their original one-hour window.
+  if (minute >= 1200 && (slot > 0 || minute - start >= 60)) return;
   const day = dateKey(now);
   const { pending, overdue } = agenda(s, day);
   const tasks = [...overdue, ...pending];
@@ -70,10 +72,17 @@ async function show(n: Notice) {
     icon: '/icon.svg',
     tag: 'village-task-' + (n.kind === 'active' || n.kind === 'complete' ? 'session' : n.kind),
     data: { page: 'tasks' },
-    silent: true,
+    renotify: true,
   };
   const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
-  if (reg?.active) return reg.showNotification(t('My Village'), options);
+  if (reg?.active) {
+    try {
+      await reg.showNotification(t('My Village'), options);
+      return;
+    } catch {
+      // An updating worker can briefly be unavailable. Try the desktop API.
+    }
+  }
   const banner = new Notification(t('My Village'), options);
   banner.onclick = () => {
     banner.close();
@@ -152,7 +161,8 @@ export function startReminders(open: () => void) {
     open();
   }
   const check = () => {
-    if (granted() && settings().enabled) void deliver((p) => reminder(load(), p, new Date()));
+    if (!granted() || !settings().enabled) return;
+    void deliver((p) => reminder(load(), p, new Date()));
   };
   setInterval(check, 15000);
   document.addEventListener('visibilitychange', check);
@@ -162,6 +172,10 @@ export function startReminders(open: () => void) {
 export function reminderSheet(host: HTMLElement) {
   const p = settings();
   p.enabled = p.enabled && granted();
+  const prompt = () =>
+    t(
+      'Permission needed. Turn on task notifications, then choose Allow. In Chrome, check the site controls beside the address if no prompt appears.'
+    );
   const check = (name: keyof Settings, label: string) =>
     `<label class="alert-toggle">${t(label)}<input name="${name}" type="checkbox" ${p[name] ? 'checked' : ''}></label>`;
   host.innerHTML = `<div class="modal"><section class="sheet timer-alerts reminders" role="dialog" aria-labelledby="task-notices">
@@ -169,6 +183,7 @@ export function reminderSheet(host: HTMLElement) {
  <h3 id="task-notices">${t('Task reminders')}</h3>
  <p class="muted small">${t('Get notifications on this device, even while you work in another app.')}</p>
  ${check('enabled', 'Allow task notifications')}
+ <p class="small" data-permission></p>
  <div data-options>
  ${check('pending', 'Pending and overdue tasks')}
  <div data-schedule>
@@ -189,13 +204,24 @@ export function reminderSheet(host: HTMLElement) {
   const status = modal.querySelector<HTMLElement>('[role=status]')!;
   const test = modal.querySelector<HTMLButtonElement>('[data-test-reminder]')!;
   const enable = modal.querySelector<HTMLInputElement>('[name=enabled]')!;
-  const blocked = () => t('Allow notifications in your browser settings.');
+  const blocked = () =>
+    t('Allow notifications in your browser settings.') +
+    ' ' +
+    t('In Chrome, open site controls beside the address, allow Notifications, then reload this page.');
   const unavailable = () => t('Notifications unavailable on this device.');
   function sync() {
     modal.querySelector<HTMLElement>('[data-options]')!.hidden = !p.enabled;
     modal.querySelector<HTMLElement>('[data-schedule]')!.hidden = !p.pending;
     test.disabled = !p.enabled;
     enable.checked = p.enabled;
+    modal.querySelector<HTMLElement>('[data-permission]')!.textContent =
+      !supported() || Notification.permission === 'denied'
+        ? ''
+        : !granted()
+        ? prompt()
+        : p.enabled
+        ? t('Browser permission granted. Use Test notification to check for a banner.')
+        : t('Browser permission granted. Task reminders are off.');
   }
   sync();
   if (!supported()) {
@@ -242,8 +268,8 @@ export function reminderSheet(host: HTMLElement) {
               }
             }
             p.enabled = true;
-            status.textContent = t('Notifications enabled.');
-          } else status.textContent = blocked();
+            status.textContent = '';
+          } else if (Notification.permission === 'denied') status.textContent = blocked();
         } catch {
           status.textContent = unavailable();
         }
