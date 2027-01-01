@@ -11,6 +11,7 @@ const vite = await createServer({
 after(() => vite.close());
 const { defaultState, dateKey } = await vite.ssrLoadModule('/src/store.ts');
 const { progress, goalIslands, week } = await vite.ssrLoadModule('/src/goals.ts');
+const { focusReport } = await vite.ssrLoadModule('/src/focusOverview.ts');
 const goal = (kind) => ({
   kind,
   id: 'one',
@@ -114,13 +115,59 @@ test('replay shows stages from creation, with no private text in island data', a
 test('focus follows the chosen landmark even beyond the first three islands', async () => {
   const { focusLandmark } = await vite.ssrLoadModule('/src/goals.ts');
   const s = defaultState();
-  s.goals = ['a','b','c','d'].map(id=>({...goal('hours'),id}));
-  s.focus={goal:'a',minutes:5,start:Date.now()};
-  assert.equal(focusLandmark(s,'d'),'d');
-  s.focus.taskId='unrelated';
-  assert.equal(focusLandmark(s),undefined);
+  s.goals = ['a', 'b', 'c', 'd'].map((id) => ({ ...goal('hours'), id }));
+  s.focus = { goal: 'a', minutes: 5, start: Date.now() };
+  assert.equal(focusLandmark(s, 'd'), 'd');
+  s.focus.taskId = 'unrelated';
+  assert.equal(focusLandmark(s), undefined);
   s.goals[1].tasks.push('unrelated');
-  assert.equal(focusLandmark(s),'b');
-  s.goals[1].archived=true;
-  assert.equal(focusLandmark(s),undefined);
+  assert.equal(focusLandmark(s), 'b');
+  s.goals[1].archived = true;
+  assert.equal(focusLandmark(s), undefined);
+});
+
+test('focus overview ranks goals, separates overall progress and only counts shared time once', () => {
+  const s = defaultState(),
+    now = new Date(2027, 0, 1, 12);
+  s.goals = [
+    { ...goal('steps'), id: 'finished', title: 'Completed', habits: [], tasks: [], steps: [{ done: day }] },
+    { ...goal('hours'), title: 'Main' },
+    { ...goal('hours'), id: 'second', title: 'Shared', habits: ['a'], tasks: [] },
+    { ...goal('days'), id: 'hidden', archived: true },
+  ];
+  s.sessions = [
+    {
+      goal: 'a',
+      taskId: 't',
+      minutes: 10,
+      day: '2026-12-31',
+      seconds: 650,
+      pausedMinutes: 60,
+      spill: { day: '2027-01-01', seconds: 50 },
+    },
+    { goal: 'a', taskId: 'x', unlinked: true, day: '2027-01-01', minutes: 2 },
+    { goal: 'b', day, minutes: 60 },
+  ];
+  const today = focusReport(s, 'goals', 'today', now);
+  assert.equal(today.total, 170);
+  assert.equal(today.other, 120);
+  assert.equal(today.overlap, true);
+  assert.deepEqual(
+    today.rows.map((x) => x.seconds),
+    [50, 50, 0]
+  );
+  assert.equal(today.rows[2].percent, 100);
+  assert.equal(focusReport(s, 'goals', 'week', now).rows[0].seconds, 650);
+  assert.equal(focusReport(s, 'goals', 'all', now).rows[0].seconds, 4250);
+});
+test('unlinked task time stays out of habit totals and counts toward a directly linked goal', () => {
+  const s = defaultState(),
+    now = new Date(2026, 11, 27, 12);
+  s.goals = [{ ...goal('hours'), title: 'Work' }];
+  s.sessions = [{ day, taskId: 't', goal: s.districts[0].id, unlinked: true, minutes: 25 }];
+  const habits = focusReport(s, 'habits', 'week', now);
+  assert.equal(habits.rows.length, s.districts.length);
+  assert.equal(habits.rows[0].seconds, 0);
+  assert.equal(habits.other, 1500);
+  assert.equal(focusReport(s, 'goals', 'week', now).rows[0].seconds, 1500);
 });

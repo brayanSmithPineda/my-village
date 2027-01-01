@@ -1,3 +1,4 @@
+import { mountFocusOverview } from './focusOverview';
 import { reminderSheet } from './reminders';
 import { weekStart, monuments, progress as goalProgress } from './goals';
 import { planner, showTasks, plannerHead, bindPlanner, showingTasks } from './planner';
@@ -308,6 +309,7 @@ export function renderHud(root: HTMLElement, modals: HTMLElement, s: State, view
   }
   localize(root);
   bindPlanner(root, modals, s, a);
+  if (home) mountFocusOverview(root, s, a);
   const newInput = root.querySelector<HTMLInputElement>('.todo-add input');
   if (newInput && oldInput) {
     newInput.value = oldInput.value;

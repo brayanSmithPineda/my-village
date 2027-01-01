@@ -42,6 +42,11 @@ export function ordered(s: State) {
   return (s.goals ?? []).filter((g) => !g.archived).sort((a, b) => Number(b.priority) - Number(a.priority));
 }
 
+export function creditsGoal(g: Goal, session: State['sessions'][number]) {
+  return !!(session.taskId && g.tasks.includes(session.taskId)) ||
+    (!session.unlinked && g.habits.includes(session.goal));
+}
+
 // A directly linked task can also belong to a linked habit. Count its work only once.
 export function progress(s: State, g: Goal) {
   const byDay = new Map<string, number>();
@@ -52,7 +57,7 @@ export function progress(s: State, g: Goal) {
   const tasks = (s.tasks ?? []).filter((t) => g.tasks.includes(t.id) || linked(t.goal));
   let seconds = 0;
   for (const session of s.sessions) {
-    if (!(session.taskId && g.tasks.includes(session.taskId)) && (session.unlinked || !linked(session.goal))) continue;
+    if (!creditsGoal(g, session)) continue;
     for (const [day, time] of Object.entries(sessionDays(session))) {
       seconds += time;
       if (g.kind === 'hours') add(day, time);
